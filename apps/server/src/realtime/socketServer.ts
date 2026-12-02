@@ -1,0 +1,449 @@
+import { randomUUID } from "node:crypto";
+import type { Server as HttpServer } from "node:http";
+import { eq, sql } from "drizzle-orm";
+import { Server, type Socket } from "socket.io";
+import { z } from "zod";
+import { matches, matchMoves, matchPlayers, userStats, type Database } from "@sequence/db";
+import {
+  createMatchState,
+  discardDeadCard,
+  GameRuleError,
+  playCard,
+  sanitizeStateForPlayer,
+  type InternalGameState,
+} from "@sequence/game-engine";
+import {
+  DiscardDeadCardPayloadSchema,
+  PlayCardPayloadSchema,
+  type CardCode,
+} from "@sequence/shared-types";
+import { verifySessionToken } from "../auth/jwt.js";
+import { env } from "../config.js";
+
+interface PendingInvite {
+  inviteId: string;
+  fromUserId: string;
+  fromUsername: string;
+  toUserId: string;
+  createdAt: number;
+}
+
+interface ActiveRoom {
+  state: InternalGameState;
+  moveCount: number;
+  rematchVotes: Set<string>;
+}
+
+function parseCookieHeader(cookieHeader: string | undefined): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!cookieHeader) return result;
+  for (const part of cookieHeader.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = decodeURIComponent(part.slice(idx + 1).trim());
+    result[key] = val;
+  }
+  return result;
+}
+
+export function createRealtimeServer(httpServer: HttpServer, db: Database) {
+  const io = new Server(httpServer, {
+    cors: {
+      origin: env.WEB_ORIGIN,
+      credentials: true,
+    },
+  });
+
+  // userId -> Set<socketId>
+  const userSockets = new Map<string, Set<string>>();
+  // matchId -> ActiveRoom
+  const activeRooms = new Map<string, ActiveRoom>();
+  // userId -> active matchId
+  const userActiveMatch = new Map<string, string>();
+  // inviteId -> PendingInvite
+  const pendingInvites = new Map<string, PendingInvite>();
+
+  function isUserOnline(userId: string): boolean {
+    return (userSockets.get(userId)?.size ?? 0) > 0;
+  }
+
+  function isUserInGame(userId: string): boolean {
+    return userActiveMatch.has(userId);
+  }
+
+  function emitToUser(userId: string, event: string, payload: unknown) {
+    const sockets = userSockets.get(userId);
+    if (!sockets) return;
+    for (const sid of sockets) {
+      io.to(sid).emit(event, payload);
+    }
+  }
+
+  function broadcastGameState(room: ActiveRoom) {
+    for (const player of room.state.players) {
+      emitToUser(player.userId, "match:state", sanitizeStateForPlayer(room.state, player.userId));
+    }
+  }
+
+  async function persistFinishedMatch(room: ActiveRoom) {
+    const { state } = room;
+    const winnerPlayer =
+      state.winnerTeamIndex !== null
+        ? state.players.find((p) => p.teamIndex === state.winnerTeamIndex)
+        : undefined;
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(matches)
+        .set({
+          status: state.status,
+          winnerUserId: winnerPlayer?.userId ?? null,
+          finishReason: state.finishReason,
+          endedAt: new Date(),
+        })
+        .where(eq(matches.id, state.matchId));
+
+      for (const p of state.players) {
+        const isWinner = state.winnerTeamIndex !== null && p.teamIndex === state.winnerTeamIndex;
+        const seqCount = state.completedSequences.filter((s) => s.teamIndex === p.teamIndex).length;
+
+        await tx
+          .update(matchPlayers)
+          .set({
+            isWinner,
+            sequencesCompleted: seqCount,
+          })
+          .where(
+            sql`${matchPlayers.matchId} = ${state.matchId} AND ${matchPlayers.userId} = ${p.userId}`
+          );
+
+        if (state.finishReason === "draw") {
+          await tx
+            .update(userStats)
+            .set({
+              gamesPlayed: sql`${userStats.gamesPlayed} + 1`,
+              gamesDrawn: sql`${userStats.gamesDrawn} + 1`,
+              currentStreak: 0,
+              updatedAt: new Date(),
+            })
+            .where(eq(userStats.userId, p.userId));
+        } else if (isWinner) {
+          await tx
+            .update(userStats)
+            .set({
+              gamesPlayed: sql`${userStats.gamesPlayed} + 1`,
+              gamesWon: sql`${userStats.gamesWon} + 1`,
+              currentStreak: sql`${userStats.currentStreak} + 1`,
+              bestStreak: sql`GREATEST(${userStats.bestStreak}, ${userStats.currentStreak} + 1)`,
+              updatedAt: new Date(),
+            })
+            .where(eq(userStats.userId, p.userId));
+        } else {
+          await tx
+            .update(userStats)
+            .set({
+              gamesPlayed: sql`${userStats.gamesPlayed} + 1`,
+              gamesLost: sql`${userStats.gamesLost} + 1`,
+              currentStreak: 0,
+              updatedAt: new Date(),
+            })
+            .where(eq(userStats.userId, p.userId));
+        }
+      }
+    });
+  }
+
+  async function startNew1v1Match(
+    playerA: { userId: string; username: string },
+    playerB: { userId: string; username: string }
+  ): Promise<ActiveRoom> {
+    const matchId = randomUUID();
+    const state = createMatchState({
+      matchId,
+      mode: "1v1",
+      players: [
+        {
+          userId: playerA.userId,
+          username: playerA.username,
+          seatIndex: 0,
+          teamIndex: 0,
+          chipColor: "blue",
+        },
+        {
+          userId: playerB.userId,
+          username: playerB.username,
+          seatIndex: 1,
+          teamIndex: 1,
+          chipColor: "green",
+        },
+      ],
+      startingTurnIndex: Math.random() < 0.5 ? 0 : 1,
+    });
+
+    await db.transaction(async (tx) => {
+      await tx.insert(matches).values({
+        id: matchId,
+        mode: "1v1",
+        status: "active",
+      });
+      for (const p of state.players) {
+        await tx.insert(matchPlayers).values({
+          matchId,
+          userId: p.userId,
+          seatIndex: p.seatIndex,
+          teamIndex: p.teamIndex,
+          chipColor: p.chipColor,
+        });
+      }
+    });
+
+    const room: ActiveRoom = { state, moveCount: 0, rematchVotes: new Set() };
+    activeRooms.set(matchId, room);
+    userActiveMatch.set(playerA.userId, matchId);
+    userActiveMatch.set(playerB.userId, matchId);
+
+    return room;
+  }
+
+  // Authenticate every Socket.IO handshake using HTTP-only cookie
+  io.use(async (socket, next) => {
+    const cookies = parseCookieHeader(socket.handshake.headers.cookie);
+    const token = cookies[env.COOKIE_NAME];
+    if (!token) {
+      return next(new Error("UNAUTHORIZED"));
+    }
+    const session = await verifySessionToken(token);
+    if (!session) {
+      return next(new Error("UNAUTHORIZED"));
+    }
+    socket.data.userId = session.userId;
+    socket.data.username = session.username;
+    next();
+  });
+
+  io.on("connection", (socket: Socket) => {
+    const userId = socket.data.userId as string;
+    const username = socket.data.username as string;
+
+    if (!userSockets.has(userId)) {
+      userSockets.set(userId, new Set());
+    }
+    userSockets.get(userId)!.add(socket.id);
+
+    // Rejoin active match if reconnecting
+    const existingMatchId = userActiveMatch.get(userId);
+    if (existingMatchId) {
+      const room = activeRooms.get(existingMatchId);
+      if (room && room.state.status === "active") {
+        const player = room.state.players.find((p) => p.userId === userId);
+        if (player) {
+          player.connected = true;
+          broadcastGameState(room);
+        }
+      }
+    }
+
+    socket.on("invite:send", (rawPayload: unknown) => {
+      const parsed = z.object({ toUserId: z.string().uuid() }).safeParse(rawPayload);
+      if (!parsed.success) return;
+      const { toUserId } = parsed.data;
+
+      if (toUserId === userId || !isUserOnline(toUserId) || isUserInGame(toUserId)) {
+        socket.emit("invite:error", { message: "El jugador no está disponible en este momento." });
+        return;
+      }
+
+      const inviteId = randomUUID();
+      const invite: PendingInvite = {
+        inviteId,
+        fromUserId: userId,
+        fromUsername: username,
+        toUserId,
+        createdAt: Date.now(),
+      };
+      pendingInvites.set(inviteId, invite);
+      emitToUser(toUserId, "invite:received", invite);
+    });
+
+    socket.on("invite:respond", async (rawPayload: unknown) => {
+      const parsed = z
+        .object({ inviteId: z.string().uuid(), accept: z.boolean() })
+        .safeParse(rawPayload);
+      if (!parsed.success) return;
+
+      const invite = pendingInvites.get(parsed.data.inviteId);
+      if (!invite || invite.toUserId !== userId) return;
+      pendingInvites.delete(invite.inviteId);
+
+      if (!parsed.data.accept) {
+        emitToUser(invite.fromUserId, "invite:declined", { byUsername: username });
+        return;
+      }
+
+      const room = await startNew1v1Match(
+        { userId: invite.fromUserId, username: invite.fromUsername },
+        { userId, username }
+      );
+      emitToUser(invite.fromUserId, "match:started", { matchId: room.state.matchId });
+      emitToUser(userId, "match:started", { matchId: room.state.matchId });
+      broadcastGameState(room);
+    });
+
+    socket.on("match:join", (rawPayload: unknown) => {
+      const parsed = z.object({ matchId: z.string().uuid() }).safeParse(rawPayload);
+      if (!parsed.success) return;
+      const room = activeRooms.get(parsed.data.matchId);
+      if (!room) return;
+      const player = room.state.players.find((p) => p.userId === userId);
+      if (!player) return;
+
+      player.connected = true;
+      socket.emit("match:state", sanitizeStateForPlayer(room.state, userId));
+    });
+
+    socket.on("match:play_card", async (rawPayload: unknown) => {
+      const parsed = PlayCardPayloadSchema.safeParse(rawPayload);
+      if (!parsed.success) {
+        socket.emit("match:error", { code: "VALIDATION_ERROR", message: "Invalid payload." });
+        return;
+      }
+      const { matchId, card, row, col } = parsed.data;
+      const room = activeRooms.get(matchId);
+      if (!room) return;
+
+      try {
+        const nextState = playCard(room.state, userId, card as CardCode, row, col);
+        room.state = nextState;
+        room.moveCount += 1;
+
+        await db.insert(matchMoves).values({
+          matchId,
+          moveNumber: room.moveCount,
+          playerId: userId,
+          actionType: nextState.lastMove?.action ?? "play",
+          cardCode: card,
+          targetRow: row,
+          targetCol: col,
+        });
+
+        broadcastGameState(room);
+
+        if (nextState.status === "finished") {
+          await persistFinishedMatch(room);
+          for (const p of nextState.players) {
+            userActiveMatch.delete(p.userId);
+          }
+        }
+      } catch (err) {
+        if (err instanceof GameRuleError) {
+          socket.emit("match:error", { code: err.code, message: err.message });
+        } else {
+          socket.emit("match:error", { code: "SERVER_ERROR", message: "Unexpected server error." });
+        }
+      }
+    });
+
+    socket.on("match:discard_dead", async (rawPayload: unknown) => {
+      const parsed = DiscardDeadCardPayloadSchema.safeParse(rawPayload);
+      if (!parsed.success) {
+        socket.emit("match:error", { code: "VALIDATION_ERROR", message: "Invalid payload." });
+        return;
+      }
+      const { matchId, card } = parsed.data;
+      const room = activeRooms.get(matchId);
+      if (!room) return;
+
+      try {
+        const nextState = discardDeadCard(room.state, userId, card as CardCode);
+        room.state = nextState;
+        room.moveCount += 1;
+
+        await db.insert(matchMoves).values({
+          matchId,
+          moveNumber: room.moveCount,
+          playerId: userId,
+          actionType: "dead_discard",
+          cardCode: card,
+        });
+
+        broadcastGameState(room);
+      } catch (err) {
+        if (err instanceof GameRuleError) {
+          socket.emit("match:error", { code: err.code, message: err.message });
+        }
+      }
+    });
+
+    socket.on("match:forfeit", async (rawPayload: unknown) => {
+      const parsed = z.object({ matchId: z.string().uuid() }).safeParse(rawPayload);
+      if (!parsed.success) return;
+      const room = activeRooms.get(parsed.data.matchId);
+      if (!room || room.state.status !== "active") return;
+
+      const forfeiter = room.state.players.find((p) => p.userId === userId);
+      const opponent = room.state.players.find((p) => p.userId !== userId);
+      if (!forfeiter || !opponent) return;
+
+      room.state.status = "finished";
+      room.state.winnerTeamIndex = opponent.teamIndex;
+      room.state.finishReason = "forfeit";
+
+      broadcastGameState(room);
+      await persistFinishedMatch(room);
+      for (const p of room.state.players) {
+        userActiveMatch.delete(p.userId);
+      }
+    });
+
+    socket.on("match:rematch", async (rawPayload: unknown) => {
+      const parsed = z.object({ matchId: z.string().uuid() }).safeParse(rawPayload);
+      if (!parsed.success) return;
+      const room = activeRooms.get(parsed.data.matchId);
+      if (!room || room.state.status !== "finished") return;
+
+      room.rematchVotes.add(userId);
+      for (const p of room.state.players) {
+        emitToUser(p.userId, "match:rematch_status", {
+          matchId: room.state.matchId,
+          votes: Array.from(room.rematchVotes),
+        });
+      }
+
+      if (room.rematchVotes.size === room.state.players.length) {
+        const [p0, p1] = room.state.players;
+        if (!p0 || !p1) return;
+        const newRoom = await startNew1v1Match(
+          { userId: p0.userId, username: p0.username },
+          { userId: p1.userId, username: p1.username }
+        );
+        emitToUser(p0.userId, "match:started", { matchId: newRoom.state.matchId });
+        emitToUser(p1.userId, "match:started", { matchId: newRoom.state.matchId });
+        broadcastGameState(newRoom);
+      }
+    });
+
+    socket.on("disconnect", () => {
+      const set = userSockets.get(userId);
+      if (set) {
+        set.delete(socket.id);
+        if (set.size === 0) {
+          userSockets.delete(userId);
+          const mId = userActiveMatch.get(userId);
+          if (mId) {
+            const room = activeRooms.get(mId);
+            if (room && room.state.status === "active") {
+              const player = room.state.players.find((p) => p.userId === userId);
+              if (player) {
+                player.connected = false;
+                broadcastGameState(room);
+              }
+            }
+          }
+        }
+      }
+    });
+  });
+
+  return { io, isUserOnline, isUserInGame };
+}
