@@ -2,8 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PlayingCard } from "@/components/PlayingCard";
+import { SequixLogo } from "@/components/SequixLogo";
 import { apiFetch } from "@/lib/api";
+import { disconnectSocket, reconnectSocket } from "@/lib/socket";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -11,6 +14,10 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    disconnectSocket();
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -21,6 +28,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify({ identifier, password }),
       });
+      reconnectSocket();
       router.push("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al iniciar sesión");
@@ -30,20 +38,37 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
-        <h1 className="mb-2 text-2xl font-bold text-white">Sequence Web</h1>
-        <p className="mb-6 text-sm text-slate-400">Inicia sesión para jugar con tus amigos</p>
+    <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden p-4">
+      {/* Decorative fanned cards behind tabletop panel */}
+      <div className="pointer-events-none mb-6 flex items-center justify-center gap-3 opacity-90">
+        <div className="-rotate-12 transform">
+          <PlayingCard card="AS" variant="hand" disabled />
+        </div>
+        <div className="-translate-y-2 transform">
+          <PlayingCard card="JD" variant="hand" disabled />
+        </div>
+        <div className="rotate-12 transform">
+          <PlayingCard card="KH" variant="hand" disabled />
+        </div>
+      </div>
+
+      <div className="wood-panel w-full max-w-md rounded-2xl p-7 sm:p-8">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <SequixLogo size="lg" />
+          <p className="mt-3 text-sm text-amber-100/75">
+            Toma asiento en la mesa y reta a tus amigos en tiempo real
+          </p>
+        </div>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">
+          <div className="mb-4 rounded-xl border border-rose-400/50 bg-rose-950/60 p-3 text-sm text-rose-200">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-300">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gold-bright/90">
               Usuario o Correo
             </label>
             <input
@@ -51,34 +76,36 @@ export default function LoginPage() {
               required
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-blue-500 focus:outline-none"
-              placeholder="carlos"
+              className="w-full rounded-xl border border-gold/30 bg-felt-deep/90 px-3.5 py-2.5 text-amber-50 placeholder-amber-200/35 focus:border-gold-bright focus:outline-none"
+              placeholder="tu_usuario"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-300">Contraseña</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gold-bright/90">
+              Contraseña
+            </label>
             <input
               type="password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-gold/30 bg-felt-deep/90 px-3.5 py-2.5 text-amber-50 placeholder-amber-200/35 focus:border-gold-bright focus:outline-none"
               placeholder="••••••••"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-blue-600 py-2.5 font-semibold text-white transition hover:bg-blue-500 disabled:opacity-50"
+            className="w-full rounded-xl bg-gradient-to-b from-gold-bright to-gold px-4 py-3 font-display text-sm font-extrabold uppercase tracking-widest text-wood-dark shadow-lg transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
           >
-            {loading ? "Entrando..." : "Iniciar Sesión"}
+            {loading ? "Entrando a la mesa..." : "Entrar a la Mesa"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-400">
-          ¿No tienes cuenta?{" "}
-          <Link href="/register" className="text-blue-400 hover:underline">
-            Regístrate aquí
+        <p className="mt-6 text-center text-sm text-amber-100/70">
+          ¿Primera vez en Sequix?{" "}
+          <Link href="/register" className="font-semibold text-gold-bright hover:underline">
+            Crea tu cuenta aquí
           </Link>
         </p>
       </div>

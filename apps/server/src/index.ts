@@ -19,12 +19,15 @@ async function bootstrap() {
   await app.register(fastifyCookie);
 
   const db = createDb(env.DATABASE_URL);
-  const { isUserOnline, isUserInGame } = createRealtimeServer(app.server, db);
+  const { isUserOnline, isUserInGame, getActiveMatchId, notifyUser } = createRealtimeServer(
+    app.server,
+    db
+  );
 
   app.get("/health", async () => ({ ok: true, service: "sequence-server" }));
 
-  registerAuthRoutes(app, db);
-  registerFriendRoutes(app, db, isUserOnline, isUserInGame);
+  registerAuthRoutes(app, db, getActiveMatchId);
+  registerFriendRoutes(app, db, isUserOnline, isUserInGame, notifyUser);
   registerMatchHistoryRoutes(app, db);
 
   await app.listen({ port: env.SERVER_PORT, host: "0.0.0.0" });

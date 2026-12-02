@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RulesModal } from "@/components/RulesModal";
+import { SequixLogo } from "@/components/SequixLogo";
+import { ApiError, apiFetch } from "@/lib/api";
 import { disconnectSocket, getSocket } from "@/lib/socket";
 
 interface UserProfile {
@@ -14,6 +16,7 @@ interface UserProfile {
   gamesWon: number;
   gamesLost: number;
   currentStreak: number;
+  activeMatchId: string | null;
 }
 
 interface FriendsResponse {
@@ -44,17 +47,29 @@ export default function LobbyPage() {
   const [friendsData, setFriendsData] = useState<FriendsResponse | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Array<{ id: string; username: string }>>([]);
+  const [searching, setSearching] = useState(false);
   const [incomingInvite, setIncomingInvite] = useState<IncomingInvite | null>(null);
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<{ text: string; tone: "info" | "error" } | null>(
+    null
+  );
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [rulesOpen, setRulesOpen] = useState(false);
 
   const loadLobby = useCallback(async () => {
     try {
+      setLoadError(null);
       const me = await apiFetch<{ user: UserProfile }>("/auth/me");
       setUser(me.user);
       const fr = await apiFetch<FriendsResponse>("/friends");
       setFriendsData(fr);
-    } catch {
-      router.push("/login");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push("/login");
+        return;
+      }
+      setLoadError(
+        err instanceof Error ? err.message : "No se pudo conectar con el servidor de juego."
+      );
     }
   }, [router]);
 
@@ -73,18 +88,26 @@ export default function LobbyPage() {
       router.push(`/match/${matchId}`);
     };
     const onInviteDeclined = ({ byUsername }: { byUsername: string }) => {
-      setStatusMsg(`${byUsername} rechazó la invitación.`);
+      setStatusMsg({ text: `${byUsername} rechazó el duelo.`, tone: "info" });
     };
     const onInviteError = ({ message }: { message: string }) => {
-      setStatusMsg(message);
+      setStatusMsg({ text: message, tone: "error" });
+    };
+    const onFriendsUpdated = () => {
+      loadLobby();
+    };
+    const onPresenceChanged = () => {
+      loadLobby();
     };
 
     socket.on("invite:received", onInviteReceived);
     socket.on("match:started", onMatchStarted);
     socket.on("invite:declined", onInviteDeclined);
     socket.on("invite:error", onInviteError);
+    socket.on("friends:updated", onFriendsUpdated);
+    socket.on("presence:changed", onPresenceChanged);
 
-    const interval = setInterval(loadLobby, 10000);
+    const interval = setInterval(loadLobby, 15000);
 
     return () => {
       clearInterval(interval);
@@ -92,16 +115,48 @@ export default function LobbyPage() {
       socket.off("match:started", onMatchStarted);
       socket.off("invite:declined", onInviteDeclined);
       socket.off("invite:error", onInviteError);
+      socket.off("friends:updated", onFriendsUpdated);
+      socket.off("presence:changed", onPresenceChanged);
     };
   }, [user, router, loadLobby]);
 
+  const knownRelations = useMemo(() => {
+    const map = new Map<string, "friend" | "incoming" | "outgoing">();
+    if (!friendsData) return map;
+    for (const f of friendsData.friends) map.set(f.user.id, "friend");
+    for (const r of friendsData.incomingRequests) map.set(r.from.id, "incoming");
+    for (const r of friendsData.outgoingRequests) map.set(r.to.id, "outgoing");
+    return map;
+  }, [friendsData]);
+
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
-    if (searchQuery.trim().length < 2) return;
-    const res = await apiFetch<{ users: Array<{ id: string; username: string }> }>(
-      `/users/search?q=${encodeURIComponent(searchQuery.trim())}`
-    );
-    setSearchResults(res.users);
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setStatusMsg({ text: "Escribe al menos 2 letras para buscar jugadores.", tone: "error" });
+      return;
+    }
+    setSearching(true);
+    try {
+      const res = await apiFetch<{ users: Array<{ id: string; username: string }> }>(
+        `/users/search?q=${encodeURIComponent(q)}`
+      );
+      setSearchResults(res.users);
+      if (res.users.length === 0) {
+        setStatusMsg({ text: `No encontramos jugadores con "${q}".`, tone: "info" });
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push("/login");
+        return;
+      }
+      setStatusMsg({
+        text: err instanceof Error ? err.message : "Error al buscar jugadores.",
+        tone: "error",
+      });
+    } finally {
+      setSearching(false);
+    }
   }
 
   async function sendFriendRequest(addresseeId: string) {
@@ -110,27 +165,57 @@ export default function LobbyPage() {
         method: "POST",
         body: JSON.stringify({ addresseeId }),
       });
-      setStatusMsg("Solicitud de amistad enviada.");
+      setStatusMsg({ text: "Solicitud de amistad enviada.", tone: "info" });
       setSearchResults([]);
       setSearchQuery("");
-      loadLobby();
+      await loadLobby();
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : "No se pudo enviar solicitud");
+      if (err instanceof ApiError && err.status === 401) {
+        router.push("/login");
+        return;
+      }
+      setStatusMsg({
+        text: err instanceof Error ? err.message : "No se pudo enviar la solicitud.",
+        tone: "error",
+      });
     }
   }
 
   async function acceptFriend(friendshipId: string) {
-    await apiFetch(`/friends/${friendshipId}/accept`, { method: "POST" });
-    loadLobby();
+    try {
+      await apiFetch(`/friends/${friendshipId}/accept`, { method: "POST" });
+      setStatusMsg({ text: "¡Nuevo rival agregado a tu lista de amigos!", tone: "info" });
+      await loadLobby();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push("/login");
+        return;
+      }
+      setStatusMsg({
+        text: err instanceof Error ? err.message : "No se pudo aceptar la solicitud.",
+        tone: "error",
+      });
+    }
   }
 
   async function removeFriend(friendshipId: string) {
-    await apiFetch(`/friends/${friendshipId}`, { method: "DELETE" });
-    loadLobby();
+    try {
+      await apiFetch(`/friends/${friendshipId}`, { method: "DELETE" });
+      await loadLobby();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push("/login");
+        return;
+      }
+      setStatusMsg({
+        text: err instanceof Error ? err.message : "No se pudo actualizar la amistad.",
+        tone: "error",
+      });
+    }
   }
 
   function inviteToMatch(toUserId: string) {
-    setStatusMsg("Invitación enviada. Esperando respuesta...");
+    setStatusMsg({ text: "Invitación enviada. Esperando respuesta en la mesa...", tone: "info" });
     getSocket().emit("invite:send", { toUserId });
   }
 
@@ -141,15 +226,45 @@ export default function LobbyPage() {
   }
 
   async function handleLogout() {
-    await apiFetch("/auth/logout", { method: "POST" });
-    disconnectSocket();
-    router.push("/login");
+    try {
+      await apiFetch("/auth/logout", { method: "POST" });
+    } finally {
+      disconnectSocket();
+      router.push("/login");
+    }
+  }
+
+  if (loadError && !user) {
+    return (
+      <main className="flex min-h-screen items-center justify-center p-4">
+        <div className="wood-panel max-w-md rounded-2xl p-6 text-center">
+          <SequixLogo size="md" />
+          <p className="mt-4 text-sm text-rose-200">{loadError}</p>
+          <div className="mt-5 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={loadLobby}
+              className="rounded-xl bg-gradient-to-b from-gold-bright to-gold px-4 py-2 text-xs font-bold uppercase tracking-wider text-wood-dark"
+            >
+              Reintentar
+            </button>
+            <Link
+              href="/login"
+              className="rounded-xl border border-gold/30 px-4 py-2 text-xs font-semibold text-amber-100 hover:bg-gold/10"
+            >
+              Ir a Login
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   if (!user) {
     return (
-      <main className="flex min-h-screen items-center justify-center text-slate-400">
-        Cargando lobby...
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 text-amber-200/80">
+        <SequixLogo size="md" />
+        <p className="text-sm">Preparando el salón de juego...</p>
       </main>
     );
   }
@@ -159,47 +274,85 @@ export default function LobbyPage() {
 
   return (
     <main className="mx-auto max-w-5xl p-4 md:p-8">
-      {/* Header */}
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Sequence Web</h1>
-          <p className="text-sm text-slate-400">
-            Hola, <span className="font-semibold text-blue-400">{user.username}</span>
-          </p>
+      {/* Top Bar */}
+      <header className="wood-panel mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
+        <div className="flex items-center gap-4">
+          <SequixLogo size="md" />
+          <div className="hidden h-8 w-px bg-gold/25 sm:block" />
+          <div className="hidden sm:block">
+            <p className="text-[11px] uppercase tracking-widest text-amber-200/60">Jugador</p>
+            <p className="font-semibold text-gold-bright">{user.username}</p>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setRulesOpen(true)}
+            className="rounded-xl border border-gold/35 bg-felt-deep/80 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-amber-100 transition hover:bg-gold/15"
+          >
+            Reglas
+          </button>
           <Link
             href="/history"
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+            className="rounded-xl border border-gold/35 bg-felt-deep/80 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-gold-bright transition hover:bg-gold/15"
           >
-            Historial W/L
+            Crónica W/L
           </Link>
           <button
+            type="button"
             onClick={handleLogout}
-            className="rounded-lg border border-red-500/40 px-3 py-1.5 text-sm text-red-300 hover:bg-red-500/10"
+            className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-rose-200 transition hover:bg-rose-900/50"
           >
             Salir
           </button>
         </div>
       </header>
 
-      {/* Incoming Match Invite Modal/Banner */}
+      {/* Active Match Rejoin Banner */}
+      {user.activeMatchId && (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold-bright/70 bg-gradient-to-r from-amber-900/50 via-wood-mid to-amber-900/50 p-4 shadow-lg">
+          <div>
+            <p className="font-display text-sm font-bold uppercase tracking-wider text-gold-bright">
+              Partida en Curso
+            </p>
+            <p className="text-xs text-amber-100/80">
+              Tienes un duelo activo esperándote en la mesa.
+            </p>
+          </div>
+          <Link
+            href={`/match/${user.activeMatchId}`}
+            className="rounded-xl bg-gradient-to-b from-gold-bright to-gold px-5 py-2 font-display text-xs font-extrabold uppercase tracking-widest text-wood-dark shadow hover:brightness-105"
+          >
+            Volver a la Mesa →
+          </Link>
+        </div>
+      )}
+
+      {/* Incoming Duel Invite */}
       {incomingInvite && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-500/50 bg-emerald-500/10 p-4">
-          <p className="font-medium text-emerald-200">
-            <strong>{incomingInvite.fromUsername}</strong> te está retando a una partida 1v1 de
-            Sequence.
-          </p>
-          <div className="flex gap-2">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-emerald-400/70 bg-emerald-950/75 p-4 shadow-xl">
+          <div>
+            <p className="font-display text-sm font-bold uppercase tracking-wider text-emerald-300">
+              ¡Desafío 1v1 en la Mesa!
+            </p>
+            <p className="text-sm text-amber-50">
+              <strong>{incomingInvite.fromUsername}</strong> te está retando a una partida de
+              Sequix.
+            </p>
+          </div>
+          <div className="flex gap-2.5">
             <button
+              type="button"
               onClick={() => respondInvite(true)}
-              className="rounded-lg bg-emerald-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-emerald-500"
+              className="rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow hover:brightness-105"
             >
-              Aceptar y Jugar
+              Aceptar Duelo
             </button>
             <button
+              type="button"
               onClick={() => respondInvite(false)}
-              className="rounded-lg bg-slate-800 px-4 py-1.5 text-sm text-slate-300 hover:bg-slate-700"
+              className="rounded-xl border border-amber-200/25 bg-wood-dark px-4 py-2 text-xs font-semibold text-amber-100 hover:bg-wood-mid"
             >
               Rechazar
             </button>
@@ -207,71 +360,104 @@ export default function LobbyPage() {
         </div>
       )}
 
-      {statusMsg && (
-        <div className="mb-6 flex items-center justify-between rounded-lg border border-blue-500/30 bg-blue-500/10 px-4 py-2.5 text-sm text-blue-200">
-          <span>{statusMsg}</span>
-          <button onClick={() => setStatusMsg(null)} className="text-xs underline">
+      {(statusMsg || loadError) && (
+        <div
+          className={`mb-5 flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm ${
+            statusMsg?.tone === "error" || loadError
+              ? "border-rose-400/45 bg-rose-950/60 text-rose-200"
+              : "border-gold/40 bg-wood-dark/80 text-amber-100"
+          }`}
+        >
+          <span>{loadError ?? statusMsg?.text}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusMsg(null);
+              setLoadError(null);
+            }}
+            className="text-xs font-semibold underline opacity-80 hover:opacity-100"
+          >
             Cerrar
           </button>
         </div>
       )}
 
-      {/* Stats */}
-      <section className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-          <p className="text-xs text-slate-400">Partidas</p>
-          <p className="text-2xl font-bold text-white">{user.gamesPlayed}</p>
+      {/* Player Medallions / Stats */}
+      <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="wood-panel rounded-2xl p-4 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-200/65">
+            Duelos
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold text-amber-50">{user.gamesPlayed}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-          <p className="text-xs text-slate-400">Ganadas</p>
-          <p className="text-2xl font-bold text-emerald-400">{user.gamesWon}</p>
+        <div className="wood-panel rounded-2xl p-4 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-300/80">
+            Victorias
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold text-emerald-300">{user.gamesWon}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-          <p className="text-xs text-slate-400">Perdidas</p>
-          <p className="text-2xl font-bold text-rose-400">{user.gamesLost}</p>
+        <div className="wood-panel rounded-2xl p-4 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-rose-300/80">
+            Derrotas
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold text-rose-300">{user.gamesLost}</p>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-          <p className="text-xs text-slate-400">Win Rate</p>
-          <p className="text-2xl font-bold text-blue-400">{winRate}%</p>
+        <div className="wood-panel rounded-2xl p-4 text-center">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-gold-bright/80">
+            Efectividad
+          </p>
+          <p className="mt-1 font-display text-2xl font-bold text-gold-bright">
+            {winRate}%{" "}
+            {user.currentStreak > 1 && (
+              <span className="ml-1 text-xs text-amber-300">🔥{user.currentStreak}</span>
+            )}
+          </p>
         </div>
       </section>
 
       <div className="grid gap-6 md:grid-cols-2">
-        {/* Friends List */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-white">Amigos</h2>
-            <button onClick={loadLobby} className="text-xs text-slate-400 hover:text-white">
+        {/* Friends & Requests */}
+        <section className="wood-panel rounded-2xl p-6">
+          <div className="mb-4 flex items-center justify-between border-b border-gold/20 pb-3">
+            <h2 className="font-display text-lg font-bold tracking-wide text-gold-bright">
+              Mesa de Amigos
+            </h2>
+            <button
+              type="button"
+              onClick={loadLobby}
+              className="rounded-lg border border-gold/25 px-2.5 py-1 text-xs text-amber-200/80 hover:bg-gold/10"
+            >
               Actualizar
             </button>
           </div>
 
           {!friendsData || friendsData.friends.length === 0 ? (
-            <p className="text-sm text-slate-400">
-              Aún no tienes amigos agregados. Busca a tu amigo por usuario a la derecha.
-            </p>
+            <div className="felt-inset rounded-xl p-4 text-sm text-amber-100/75">
+              Aún no tienes amigos en tu mesa. Busca el usuario de tu amigo a la derecha para
+              enviarle solicitud.
+            </div>
           ) : (
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               {friendsData.friends.map((f) => (
                 <li
                   key={f.friendshipId}
-                  className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 p-3"
+                  className="felt-inset flex items-center justify-between gap-2 rounded-xl px-3.5 py-3"
                 >
                   <div className="flex items-center gap-3">
                     <span
-                      className={`h-2.5 w-2.5 rounded-full ${
+                      className={`h-3 w-3 rounded-full ring-2 ring-black/40 ${
                         f.presence === "online"
-                          ? "bg-emerald-400"
+                          ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
                           : f.presence === "in-game"
                             ? "bg-amber-400"
-                            : "bg-slate-600"
+                            : "bg-stone-500"
                       }`}
                     />
                     <div>
-                      <p className="font-medium text-white">{f.user.username}</p>
-                      <p className="text-xs text-slate-400">
+                      <p className="font-semibold text-amber-50">{f.user.username}</p>
+                      <p className="text-[11px] text-amber-200/65">
                         {f.presence === "online"
-                          ? "En línea"
+                          ? "Listo para jugar"
                           : f.presence === "in-game"
                             ? "En partida"
                             : "Desconectado"}
@@ -280,15 +466,18 @@ export default function LobbyPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <button
+                      type="button"
                       disabled={f.presence !== "online"}
                       onClick={() => inviteToMatch(f.user.id)}
-                      className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-lg bg-gradient-to-b from-gold-bright to-gold px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-wood-dark shadow transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-35"
                     >
-                      Retar 1v1
+                      Jugar 1v1
                     </button>
                     <button
+                      type="button"
+                      title="Eliminar amigo"
                       onClick={() => removeFriend(f.friendshipId)}
-                      className="rounded-lg border border-slate-700 px-2 py-1.5 text-xs text-slate-400 hover:text-red-400"
+                      className="rounded-lg border border-gold/20 px-2 py-1.5 text-xs text-amber-200/60 hover:border-rose-400/50 hover:text-rose-300"
                     >
                       ✕
                     </button>
@@ -298,27 +487,31 @@ export default function LobbyPage() {
             </ul>
           )}
 
-          {/* Incoming Requests */}
+          {/* Incoming Friend Requests */}
           {friendsData && friendsData.incomingRequests.length > 0 && (
-            <div className="mt-6 border-t border-slate-800 pt-4">
-              <h3 className="mb-3 text-sm font-semibold text-slate-300">Solicitudes recibidas</h3>
+            <div className="mt-5 border-t border-gold/20 pt-4">
+              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-widest text-emerald-300">
+                Solicitudes Recibidas
+              </h3>
               <ul className="space-y-2">
                 {friendsData.incomingRequests.map((req) => (
                   <li
                     key={req.friendshipId}
-                    className="flex items-center justify-between rounded-lg bg-slate-950 px-3 py-2"
+                    className="felt-inset flex items-center justify-between rounded-xl px-3.5 py-2.5"
                   >
-                    <span className="text-sm text-white">{req.from.username}</span>
+                    <span className="text-sm font-medium text-amber-50">{req.from.username}</span>
                     <div className="flex gap-2">
                       <button
+                        type="button"
                         onClick={() => acceptFriend(req.friendshipId)}
-                        className="rounded bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-500"
+                        className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-500"
                       >
                         Aceptar
                       </button>
                       <button
+                        type="button"
                         onClick={() => removeFriend(req.friendshipId)}
-                        className="rounded bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700"
+                        className="rounded-lg border border-gold/20 px-2.5 py-1 text-xs text-amber-200/80 hover:bg-rose-950/60"
                       >
                         Rechazar
                       </button>
@@ -328,47 +521,95 @@ export default function LobbyPage() {
               </ul>
             </div>
           )}
+
+          {/* Outgoing Friend Requests */}
+          {friendsData && friendsData.outgoingRequests.length > 0 && (
+            <div className="mt-5 border-t border-gold/20 pt-4">
+              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-widest text-amber-200/70">
+                Solicitudes Enviadas
+              </h3>
+              <ul className="space-y-2">
+                {friendsData.outgoingRequests.map((req) => (
+                  <li
+                    key={req.friendshipId}
+                    className="felt-inset flex items-center justify-between rounded-xl px-3.5 py-2"
+                  >
+                    <div>
+                      <span className="text-sm text-amber-50">{req.to.username}</span>
+                      <span className="ml-2 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                        Pendiente
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeFriend(req.friendshipId)}
+                      className="text-xs text-amber-200/70 hover:text-rose-300"
+                    >
+                      Cancelar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
 
-        {/* Search Users */}
-        <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-          <h2 className="mb-4 text-lg font-semibold text-white">Agregar Amigo</h2>
+        {/* Search Players */}
+        <section className="wood-panel rounded-2xl p-6">
+          <h2 className="mb-4 border-b border-gold/20 pb-3 font-display text-lg font-bold tracking-wide text-gold-bright">
+            Invitar Jugador
+          </h2>
           <form onSubmit={handleSearch} className="mb-4 flex gap-2">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por username..."
-              className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-blue-500 focus:outline-none"
+              placeholder="Buscar por nombre de jugador..."
+              className="flex-1 rounded-xl border border-gold/30 bg-felt-deep/90 px-3.5 py-2 text-sm text-amber-50 placeholder-amber-200/35 focus:border-gold-bright focus:outline-none"
             />
             <button
               type="submit"
-              className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+              disabled={searching}
+              className="rounded-xl border border-gold/40 bg-wood-warm px-4 py-2 text-xs font-bold uppercase tracking-wider text-gold-bright transition hover:bg-gold/15 disabled:opacity-50"
             >
-              Buscar
+              {searching ? "..." : "Buscar"}
             </button>
           </form>
 
           {searchResults.length > 0 && (
             <ul className="space-y-2">
-              {searchResults.map((u) => (
-                <li
-                  key={u.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 px-3 py-2"
-                >
-                  <span className="text-sm font-medium text-white">{u.username}</span>
-                  <button
-                    onClick={() => sendFriendRequest(u.id)}
-                    className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-500"
+              {searchResults.map((u) => {
+                const rel = knownRelations.get(u.id);
+                return (
+                  <li
+                    key={u.id}
+                    className="felt-inset flex items-center justify-between rounded-xl px-3.5 py-2.5"
                   >
-                    + Agregar
-                  </button>
-                </li>
-              ))}
+                    <span className="text-sm font-medium text-amber-50">{u.username}</span>
+                    {rel === "friend" ? (
+                      <span className="text-xs font-semibold text-emerald-300">Ya es amigo</span>
+                    ) : rel === "outgoing" ? (
+                      <span className="text-xs text-amber-300">Solicitud enviada</span>
+                    ) : rel === "incoming" ? (
+                      <span className="text-xs text-emerald-200">Te envió solicitud</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => sendFriendRequest(u.id)}
+                        className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow hover:bg-emerald-500"
+                      >
+                        + Agregar
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>
       </div>
+
+      <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </main>
   );
 }

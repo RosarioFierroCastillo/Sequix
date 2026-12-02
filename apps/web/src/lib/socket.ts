@@ -10,6 +10,8 @@ export function getSocket(): Socket {
       withCredentials: true,
       autoConnect: true,
     });
+  } else if (socketInstance.disconnected) {
+    socketInstance.connect();
   }
   return socketInstance;
 }
@@ -19,4 +21,9 @@ export function disconnectSocket() {
     socketInstance.disconnect();
     socketInstance = null;
   }
+}
+
+export function reconnectSocket(): Socket {
+  disconnectSocket();
+  return getSocket();
 }

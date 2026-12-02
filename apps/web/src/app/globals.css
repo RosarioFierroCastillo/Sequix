@@ -2,7 +2,82 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  background-color: #0f172a;
-  color: #f8fafc;
+@layer base {
+  body {
+    background-color: #061b14;
+    color: #f8f5ec;
+    font-family: var(--font-sans), system-ui, sans-serif;
+  }
+}
+
+.tabletop-felt {
+  background-color: #0b2e22;
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(26, 98, 72, 0.72) 0%, rgba(11, 46, 34, 0.92) 55%, rgba(5, 22, 16, 1) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.012) 0px,
+      rgba(255, 255, 255, 0.012) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+}
+
+.wood-panel {
+  background: linear-gradient(165deg, #2b1c11 0%, #1a110a 100%);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 rgba(243, 217, 125, 0.16);
+}
+
+.felt-inset {
+  background: radial-gradient(circle at 50% 0%, rgba(20, 74, 55, 0.85), rgba(8, 34, 25, 0.95));
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+.card-ivory {
+  background: linear-gradient(155deg, #ffffff 0%, #fdfbf7 65%, #f3ece0 100%);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(180, 160, 125, 0.35);
+}
+
+.card-back-pattern {
+  background-color: #162e4d;
+  background-image:
+    radial-gradient(circle at center, rgba(212, 175, 55, 0.24) 1px, transparent 1px),
+    linear-gradient(135deg, rgba(212, 175, 55, 0.09) 25%, transparent 25%, transparent 50%, rgba(212, 175, 55, 0.09) 50%, rgba(212, 175, 55, 0.09) 75%, transparent 75%);
+  background-size: 10px 10px, 14px 14px;
+  border: 1.5px solid rgba(212, 175, 55, 0.6);
+}
+
+@keyframes targetPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #f3d97d, 0 0 12px rgba(243, 217, 125, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 3px #f3d97d, 0 0 20px rgba(243, 217, 125, 0.95);
+  }
+}
+
+.cell-target-pulse {
+  animation: targetPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes chipDrop {
+  0% {
+    transform: scale(1.35);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.chip-drop {
+  animation: chipDrop 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

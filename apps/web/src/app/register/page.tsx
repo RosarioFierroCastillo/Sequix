@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { SequixLogo } from "@/components/SequixLogo";
 import { apiFetch } from "@/lib/api";
+import { disconnectSocket, reconnectSocket } from "@/lib/socket";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -12,6 +14,10 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    disconnectSocket();
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -22,6 +28,7 @@ export default function RegisterPage() {
         method: "POST",
         body: JSON.stringify({ username, email, password }),
       });
+      reconnectSocket();
       router.push("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error al registrarse");
@@ -32,42 +39,50 @@ export default function RegisterPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
-        <h1 className="mb-2 text-2xl font-bold text-white">Crear Cuenta</h1>
-        <p className="mb-6 text-sm text-slate-400">Únete a Sequence Web (100% Open Source)</p>
+      <div className="wood-panel w-full max-w-md rounded-2xl p-7 sm:p-8">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <SequixLogo size="lg" />
+          <p className="mt-3 text-sm text-amber-100/75">
+            Registra tu perfil de jugador (100% Open Source)
+          </p>
+        </div>
 
         {error && (
-          <div className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-300">
+          <div className="mb-4 rounded-xl border border-rose-400/50 bg-rose-950/60 p-3 text-sm text-rose-200">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-300">Usuario</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gold-bright/90">
+              Nombre de Jugador
+            </label>
             <input
               type="text"
               required
               minLength={3}
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-gold/30 bg-felt-deep/90 px-3.5 py-2.5 text-amber-50 placeholder-amber-200/35 focus:border-gold-bright focus:outline-none"
               placeholder="carlos_dev"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-300">Correo</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gold-bright/90">
+              Correo
+            </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-gold/30 bg-felt-deep/90 px-3.5 py-2.5 text-amber-50 placeholder-amber-200/35 focus:border-gold-bright focus:outline-none"
               placeholder="carlos@ejemplo.com"
             />
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-300">
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-gold-bright/90">
               Contraseña (mín. 8 caracteres)
             </label>
             <input
@@ -76,22 +91,22 @@ export default function RegisterPage() {
               minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white focus:border-blue-500 focus:outline-none"
+              className="w-full rounded-xl border border-gold/30 bg-felt-deep/90 px-3.5 py-2.5 text-amber-50 placeholder-amber-200/35 focus:border-gold-bright focus:outline-none"
               placeholder="••••••••"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-emerald-600 py-2.5 font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+            className="w-full rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-4 py-3 font-display text-sm font-extrabold uppercase tracking-widest text-white shadow-lg transition hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
           >
-            {loading ? "Creando cuenta..." : "Registrarse"}
+            {loading ? "Creando perfil..." : "Crear Cuenta y Jugar"}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-400">
+        <p className="mt-6 text-center text-sm text-amber-100/70">
           ¿Ya tienes cuenta?{" "}
-          <Link href="/login" className="text-blue-400 hover:underline">
+          <Link href="/login" className="font-semibold text-gold-bright hover:underline">
             Inicia sesión
           </Link>
         </p>

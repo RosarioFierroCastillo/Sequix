@@ -33,3 +33,10 @@ Leyenda: `[ ]` Pendiente | `[/]` En Progreso | `[x]` Completado
 - [x] **E4-03** (`role-frontend`, `role-ux-ui`): Tablero 10x10 responsivo con resaltado de casillas válidas, mano de cartas y detección visual de Dead Cards.
 - [x] **E4-04** (`role-frontend`): Pantalla de Historial de partidas W/L y modal de Fin de Partida con Revancha.
 - [x] **E4-05** (`role-qa-tester`): Suite E2E en Playwright (`e2e/sequence-1v1.spec.ts`) simulando partida completa 1v1 entre 2 navegadores.
+
+
+## Épica 5: Corrección Crítica del MVP & Rediseño Game UI/UX "Sequix"
+- [x] **E5-01** (`role-ui-designer`, `role-ux-designer`): Separar `role-ux-ui` en `role-ui-designer` y `role-ux-designer`, actualizar `AGENTS.md` y crear `GAME_UI_DESIGN_SYSTEM.md` y `GAME_UX_SPEC.md`.
+- [x] **E5-02** (`role-backend`, `role-qa-tester`): Corregir bug crítico HTTP 500 en `GET /friends` (`sql ... ANY(...)` -> `inArray`), validar UUID en endpoints de amigos, login case-insensitive, `activeMatchId` en `/auth/me` y eventos `friends:updated` / `presence:changed` + 3 tests de regresión en `friends.test.ts`.
+- [x] **E5-03** (`role-frontend`, `role-ux-designer`): Corregir `apiFetch` (enviar `Content-Type: application/json` solo con body para Fastify v5), clase `ApiError`, solo redirigir a `/login` en 401 (no expulsar sesión en 500/red) y `reconnectSocket()` tras autenticar.
+- [x] **E5-04** (`role-frontend`, `role-ui-designer`): Rediseño completo de Sequix en estilo mesa de salón (fieltro esmeralda, madera caoba, oro, `PlayingCard`, `PokerChip`, `SequixLogo`, `RulesModal`, hover+selección, overlay SVG dorado de secuencias y solicitudes enviadas visibles).

@@ -1,14 +1,10 @@
 ---
 name: role-ux-ui
-description: UX/UI Designer role for Sequence Web. Owns user flows, 10x10 Sequence board ergonomics, responsive design (desktop & mobile), accessibility, and visual feedback.
+description: Legacy alias skill for UX/UI Designer. Use `role-ui-designer` (Game UI / Visual Art) and `role-ux-designer` (Game UX / Player Flows) instead.
 ---
 
-# Role: UX/UI Designer
+# Role: UX/UI Designer (Dividido en Game UI + Game UX)
 
-## Responsabilidades
-1. **Ergonomía del Tablero 10x10**: Diseñar `docs/04-ux-ui/UX_UI_SPEC.md` asegurando que las 100 casillas del tablero sean legibles tanto en monitor como en celular sin zoom incómodo.
-2. **Asistencia Visual Inteligente**:
-   - Al seleccionar o hacer hover sobre una carta de la mano, resaltar inmediatamente en el tablero las 2 casillas correspondientes (o todas las casillas libres para Jack de 2 ojos, o fichas removibles para Jack de 1 ojo).
-   - Indicar claramente cuando una carta en mano es una **Dead Card** (ambas casillas ocupadas) para que el jugador sepa que puede descartarla.
-3. **Accesibilidad**: Usar colores de fichas con alto contraste + formas/patrones distintos (no depender solo del color para daltónicos).
-4. **Flujos Claros**: Login/Registro rápido, gestión de amigos con notificaciones claras, invitación directa a partida en 1 clic, y pantalla de fin de partida con opción de revancha ("Rematch").
+Este rol fue dividido para mayor especialización en videojuegos de mesa:
+- **Diseño Visual y Dirección de Arte:** Ver `.agents/skills/role-ui-designer/SKILL.md` y `docs/04-ux-ui/GAME_UI_DESIGN_SYSTEM.md`.
+- **Experiencia de Jugador y Ergonomía:** Ver `.agents/skills/role-ux-designer/SKILL.md` y `docs/04-ux-ui/GAME_UX_SPEC.md`.

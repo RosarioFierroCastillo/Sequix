@@ -1,4 +1,4 @@
-import { eq, or } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { userStats, users, type Database } from "@sequence/db";
@@ -10,23 +10,31 @@ import { hashPassword, verifyPassword } from "../auth/password.js";
 const RegisterSchema = z.object({
   username: z
     .string()
-    .min(3)
+    .trim()
+    .min(3, "El usuario debe tener al menos 3 caracteres")
     .max(24)
-    .regex(/^[a-zA-Z0-9_]+$/, "Username may only contain letters, numbers, and underscores"),
-  email: z.string().email().max(255),
-  password: z.string().min(8).max(128),
+    .regex(/^[a-zA-Z0-9_]+$/, "Solo letras, números y guion bajo (_)"),
+  email: z.string().trim().email("Correo inválido").max(255),
+  password: z.string().min(8, "La contraseña debe tener al menos 8 caracteres").max(128),
 });
 
 const LoginSchema = z.object({
-  identifier: z.string().min(1), // email or username
+  identifier: z.string().trim().min(1),
   password: z.string().min(1),
 });
 
-export function registerAuthRoutes(app: FastifyInstance, db: Database) {
+export function registerAuthRoutes(
+  app: FastifyInstance,
+  db: Database,
+  getActiveMatchId?: (userId: string) => string | null
+) {
   app.post("/auth/register", async (request, reply) => {
     const parsed = RegisterSchema.safeParse(request.body);
     if (!parsed.success) {
-      return reply.code(400).send({ error: "VALIDATION_ERROR", details: parsed.error.flatten() });
+      const firstIssue = parsed.error.issues[0]?.message ?? "Datos de registro inválidos.";
+      return reply
+        .code(400)
+        .send({ error: "VALIDATION_ERROR", message: firstIssue, details: parsed.error.flatten() });
     }
     const { username, email, password } = parsed.data;
     const normalizedEmail = email.toLowerCase();
@@ -34,13 +42,18 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database) {
     const existing = await db
       .select({ id: users.id })
       .from(users)
-      .where(or(eq(users.username, username), eq(users.email, normalizedEmail)))
+      .where(
+        or(
+          sql`LOWER(${users.username}) = LOWER(${username})`,
+          eq(users.email, normalizedEmail)
+        )
+      )
       .limit(1);
 
     if (existing.length > 0) {
       return reply.code(409).send({
         error: "CONFLICT",
-        message: "Username or email is already registered.",
+        message: "Ese usuario o correo ya está registrado.",
       });
     }
 
@@ -90,7 +103,9 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database) {
   app.post("/auth/login", async (request, reply) => {
     const parsed = LoginSchema.safeParse(request.body);
     if (!parsed.success) {
-      return reply.code(400).send({ error: "VALIDATION_ERROR", details: parsed.error.flatten() });
+      return reply
+        .code(400)
+        .send({ error: "VALIDATION_ERROR", message: "Completa usuario y contraseña." });
     }
     const { identifier, password } = parsed.data;
     const lowerId = identifier.toLowerCase();
@@ -98,16 +113,25 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database) {
     const [user] = await db
       .select()
       .from(users)
-      .where(or(eq(users.username, identifier), eq(users.email, lowerId)))
+      .where(
+        or(
+          sql`LOWER(${users.username}) = LOWER(${identifier})`,
+          eq(users.email, lowerId)
+        )
+      )
       .limit(1);
 
     if (!user) {
-      return reply.code(401).send({ error: "INVALID_CREDENTIALS", message: "Invalid credentials." });
+      return reply
+        .code(401)
+        .send({ error: "INVALID_CREDENTIALS", message: "Usuario o contraseña incorrectos." });
     }
 
     const valid = await verifyPassword(user.passwordHash, password);
     if (!valid) {
-      return reply.code(401).send({ error: "INVALID_CREDENTIALS", message: "Invalid credentials." });
+      return reply
+        .code(401)
+        .send({ error: "INVALID_CREDENTIALS", message: "Usuario o contraseña incorrectos." });
     }
 
     const token = await signSessionToken({ userId: user.id, username: user.username });
@@ -157,8 +181,20 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database) {
       .limit(1);
 
     if (!row) {
-      return reply.code(404).send({ error: "NOT_FOUND" });
+      return reply.code(404).send({ error: "NOT_FOUND", message: "Usuario no encontrado." });
     }
-    return { user: row };
+
+    return {
+      user: {
+        ...row,
+        gamesPlayed: row.gamesPlayed ?? 0,
+        gamesWon: row.gamesWon ?? 0,
+        gamesLost: row.gamesLost ?? 0,
+        gamesDrawn: row.gamesDrawn ?? 0,
+        currentStreak: row.currentStreak ?? 0,
+        bestStreak: row.bestStreak ?? 0,
+        activeMatchId: getActiveMatchId?.(userId) ?? null,
+      },
+    };
   });
 }

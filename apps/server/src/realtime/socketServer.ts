@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Server as HttpServer } from "node:http";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Server, type Socket } from "socket.io";
 import { z } from "zod";
 import { matches, matchMoves, matchPlayers, userStats, type Database } from "@sequence/db";
@@ -72,6 +72,14 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
     return userActiveMatch.has(userId);
   }
 
+  function getActiveMatchId(userId: string): string | null {
+    const matchId = userActiveMatch.get(userId);
+    if (!matchId) return null;
+    const room = activeRooms.get(matchId);
+    if (!room || room.state.status !== "active") return null;
+    return matchId;
+  }
+
   function emitToUser(userId: string, event: string, payload: unknown) {
     const sockets = userSockets.get(userId);
     if (!sockets) return;
@@ -114,9 +122,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
             isWinner,
             sequencesCompleted: seqCount,
           })
-          .where(
-            sql`${matchPlayers.matchId} = ${state.matchId} AND ${matchPlayers.userId} = ${p.userId}`
-          );
+          .where(and(eq(matchPlayers.matchId, state.matchId), eq(matchPlayers.userId, p.userId)));
 
         if (state.finishReason === "draw") {
           await tx
@@ -226,10 +232,15 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
     const userId = socket.data.userId as string;
     const username = socket.data.username as string;
 
+    const wasOffline = !isUserOnline(userId);
     if (!userSockets.has(userId)) {
       userSockets.set(userId, new Set());
     }
     userSockets.get(userId)!.add(socket.id);
+
+    if (wasOffline) {
+      io.emit("presence:changed", { userId, online: true });
+    }
 
     // Rejoin active match if reconnecting
     const existingMatchId = userActiveMatch.get(userId);
@@ -281,20 +292,32 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
         return;
       }
 
-      const room = await startNew1v1Match(
-        { userId: invite.fromUserId, username: invite.fromUsername },
-        { userId, username }
-      );
-      emitToUser(invite.fromUserId, "match:started", { matchId: room.state.matchId });
-      emitToUser(userId, "match:started", { matchId: room.state.matchId });
-      broadcastGameState(room);
+      try {
+        const room = await startNew1v1Match(
+          { userId: invite.fromUserId, username: invite.fromUsername },
+          { userId, username }
+        );
+        emitToUser(invite.fromUserId, "match:started", { matchId: room.state.matchId });
+        emitToUser(userId, "match:started", { matchId: room.state.matchId });
+        broadcastGameState(room);
+        io.emit("presence:changed", { userId: invite.fromUserId, online: true });
+        io.emit("presence:changed", { userId, online: true });
+      } catch {
+        socket.emit("invite:error", { message: "No se pudo crear la partida. Intenta de nuevo." });
+      }
     });
 
     socket.on("match:join", (rawPayload: unknown) => {
       const parsed = z.object({ matchId: z.string().uuid() }).safeParse(rawPayload);
       if (!parsed.success) return;
       const room = activeRooms.get(parsed.data.matchId);
-      if (!room) return;
+      if (!room) {
+        socket.emit("match:error", {
+          code: "MATCH_NOT_FOUND",
+          message: "Esta partida ya finalizó o no está activa en memoria.",
+        });
+        return;
+      }
       const player = room.state.players.find((p) => p.userId === userId);
       if (!player) return;
 
@@ -305,7 +328,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
     socket.on("match:play_card", async (rawPayload: unknown) => {
       const parsed = PlayCardPayloadSchema.safeParse(rawPayload);
       if (!parsed.success) {
-        socket.emit("match:error", { code: "VALIDATION_ERROR", message: "Invalid payload." });
+        socket.emit("match:error", { code: "VALIDATION_ERROR", message: "Jugada inválida." });
         return;
       }
       const { matchId, card, row, col } = parsed.data;
@@ -339,7 +362,10 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
         if (err instanceof GameRuleError) {
           socket.emit("match:error", { code: err.code, message: err.message });
         } else {
-          socket.emit("match:error", { code: "SERVER_ERROR", message: "Unexpected server error." });
+          socket.emit("match:error", {
+            code: "SERVER_ERROR",
+            message: "Error inesperado del servidor.",
+          });
         }
       }
     });
@@ -347,7 +373,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
     socket.on("match:discard_dead", async (rawPayload: unknown) => {
       const parsed = DiscardDeadCardPayloadSchema.safeParse(rawPayload);
       if (!parsed.success) {
-        socket.emit("match:error", { code: "VALIDATION_ERROR", message: "Invalid payload." });
+        socket.emit("match:error", { code: "VALIDATION_ERROR", message: "Carta inválida." });
         return;
       }
       const { matchId, card } = parsed.data;
@@ -371,6 +397,11 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
       } catch (err) {
         if (err instanceof GameRuleError) {
           socket.emit("match:error", { code: err.code, message: err.message });
+        } else {
+          socket.emit("match:error", {
+            code: "SERVER_ERROR",
+            message: "Error al descartar carta muerta.",
+          });
         }
       }
     });
@@ -385,14 +416,21 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
       const opponent = room.state.players.find((p) => p.userId !== userId);
       if (!forfeiter || !opponent) return;
 
-      room.state.status = "finished";
-      room.state.winnerTeamIndex = opponent.teamIndex;
-      room.state.finishReason = "forfeit";
+      try {
+        room.state.status = "finished";
+        room.state.winnerTeamIndex = opponent.teamIndex;
+        room.state.finishReason = "forfeit";
 
-      broadcastGameState(room);
-      await persistFinishedMatch(room);
-      for (const p of room.state.players) {
-        userActiveMatch.delete(p.userId);
+        broadcastGameState(room);
+        await persistFinishedMatch(room);
+        for (const p of room.state.players) {
+          userActiveMatch.delete(p.userId);
+        }
+      } catch {
+        socket.emit("match:error", {
+          code: "SERVER_ERROR",
+          message: "No se pudo guardar la rendición.",
+        });
       }
     });
 
@@ -413,13 +451,20 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
       if (room.rematchVotes.size === room.state.players.length) {
         const [p0, p1] = room.state.players;
         if (!p0 || !p1) return;
-        const newRoom = await startNew1v1Match(
-          { userId: p0.userId, username: p0.username },
-          { userId: p1.userId, username: p1.username }
-        );
-        emitToUser(p0.userId, "match:started", { matchId: newRoom.state.matchId });
-        emitToUser(p1.userId, "match:started", { matchId: newRoom.state.matchId });
-        broadcastGameState(newRoom);
+        try {
+          const newRoom = await startNew1v1Match(
+            { userId: p0.userId, username: p0.username },
+            { userId: p1.userId, username: p1.username }
+          );
+          emitToUser(p0.userId, "match:started", { matchId: newRoom.state.matchId });
+          emitToUser(p1.userId, "match:started", { matchId: newRoom.state.matchId });
+          broadcastGameState(newRoom);
+        } catch {
+          socket.emit("match:error", {
+            code: "SERVER_ERROR",
+            message: "No se pudo iniciar la revancha.",
+          });
+        }
       }
     });
 
@@ -429,6 +474,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
         set.delete(socket.id);
         if (set.size === 0) {
           userSockets.delete(userId);
+          io.emit("presence:changed", { userId, online: false });
           const mId = userActiveMatch.get(userId);
           if (mId) {
             const room = activeRooms.get(mId);
@@ -445,5 +491,5 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
     });
   });
 
-  return { io, isUserOnline, isUserInGame };
+  return { io, isUserOnline, isUserInGame, getActiveMatchId, notifyUser: emitToUser };
 }

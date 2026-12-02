@@ -51,3 +51,18 @@
   - Actualizada guía `docs/06-devops/DEPLOYMENT_VPS.md` con instrucciones de Secrets para GitHub Actions.
   - Inicializado repositorio Git en rama `main` con commit inicial del MVP.
 - **Siguiente paso:** Conectar `origin` al repositorio de GitHub y hacer `git push -u origin main`.
+
+## Sesión #2 — 2026-12-01
+- **Participantes:** Usuario + Orquestador (Modo Planificación + Ejecución)
+- **Objetivo:** Diagnosticar y corregir el bug crítico al agregar amigo / cerrar sesión en el MVP, separar los roles de Game UI y Game UX, y rediseñar toda la interfaz de Sequix como juego de mesa.
+- **Diagnóstico resuelto:**
+  1. `apps/server/src/routes/friends.ts` línea 63 usaba `sql\`${users.id} = ANY(${otherIds})\``, causando HTTP 500 en `GET /friends` apenas existía una solicitud de amistad. Reemplazado por `inArray(users.id, otherIds)`.
+  2. `apps/web/src/lib/api.ts` enviaba `Content-Type: application/json` en peticiones sin body (`POST /auth/logout`, `POST /friends/:id/accept`, `DELETE /friends/:id`), lo que Fastify v5 rechazaba con 400. Corregido enviando el header solo cuando hay `body`.
+  3. `apps/web/src/app/page.tsx` y `history/page.tsx` redirigían a `/login` en cualquier error del `catch`. Ahora usan `ApiError` y solo redirigen en `401`.
+  4. `apps/server/src/routes/auth.ts`: login y registro case-insensitive + `trim()` + `activeMatchId` en `/auth/me`.
+- **Logros:**
+  - Creados `.agents/skills/role-ui-designer/SKILL.md` y `.agents/skills/role-ux-designer/SKILL.md`; actualizados `AGENTS.md`, `GAME_UI_DESIGN_SYSTEM.md`, `GAME_UX_SPEC.md` y `UX_UI_SPEC.md`.
+  - Añadidos tests de regresión HTTP reales en `apps/server/src/routes/friends.test.ts` (3/3 pasando).
+  - Rediseñadas todas las pantallas de `apps/web` (`login`, `register`, `page.tsx`, `match/[id]/page.tsx`, `history/page.tsx`) y creados componentes `PlayingCard`, `PokerChip`, `SequixLogo`, `RulesModal`.
+  - Verificación completa: `npm run build` (5/5), `npm run typecheck` (8/8) y `npm run test` (13/13 pasando).
+- **Siguiente paso:** Subir cambios a GitHub (`git push origin main`), actualizar el VPS (`/var/www/sequix`) con `docs/06-devops/ACTUALIZAR_VPS_MANUAL.md` y probar el flujo completo de amigos + 1v1 en vivo.
