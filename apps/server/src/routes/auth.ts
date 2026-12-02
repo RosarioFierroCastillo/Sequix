@@ -2,7 +2,7 @@ import { eq, or } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { userStats, users, type Database } from "@sequence/db";
-import { env } from "../config.js";
+import { env, isCookieSecure } from "../config.js";
 import { signSessionToken } from "../auth/jwt.js";
 import { requireAuth } from "../auth/middleware.js";
 import { hashPassword, verifyPassword } from "../auth/password.js";
@@ -79,7 +79,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database) {
     reply.setCookie(env.COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: env.NODE_ENV === "production",
+      secure: isCookieSecure,
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
     });
@@ -114,7 +114,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database) {
     reply.setCookie(env.COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
-      secure: env.NODE_ENV === "production",
+      secure: isCookieSecure,
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
     });

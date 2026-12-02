@@ -1,0 +1,13 @@
+:80 {
+    @backend {
+        path /auth/* /users/* /friends* /matches/* /health /socket.io/*
+    }
+
+    handle @backend {
+        reverse_proxy server:3001
+    }
+
+    handle {
+        reverse_proxy web:3000
+    }
+}

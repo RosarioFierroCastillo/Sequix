@@ -12,6 +12,9 @@ const EnvSchema = z.object({
     .min(16)
     .default("dev_only_secret_change_in_production_123456"),
   COOKIE_NAME: z.string().default("sequence_session"),
+  COOKIE_SECURE: z.enum(["true", "false"]).optional(),
 });
 
 export const env = EnvSchema.parse(process.env);
+export const isCookieSecure =
+  env.COOKIE_SECURE !== undefined ? env.COOKIE_SECURE === "true" : env.NODE_ENV === "production";
