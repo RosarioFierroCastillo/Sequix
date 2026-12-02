@@ -10,3 +10,6 @@ Sigue la guía [DEPLOYMENT_VPS.md](../docs/06-devops/DEPLOYMENT_VPS.md):
 ## 2. Siguiente Fase (cuando ya estén jugando diario en el MVP): Fase 2
 - Modos de **3 jugadores** y **2v2 por equipos** (el motor `packages/game-engine` ya soporta `3p` y `2v2`, faltaría habilitar la UI de sala y equipo).
 - Salas privadas con enlace directo para invitar sin buscar usuario.
+
+## Referencia Rápida de Despliegue Actual (VPS Compartido)
+- Guía de actualización manual en el VPS (`/var/www/sequix`, puerto `8080`): `docs/06-devops/ACTUALIZAR_VPS_MANUAL.md`
