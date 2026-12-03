@@ -40,3 +40,11 @@ Leyenda: `[ ]` Pendiente | `[/]` En Progreso | `[x]` Completado
 - [x] **E5-02** (`role-backend`, `role-qa-tester`): Corregir bug crítico HTTP 500 en `GET /friends` (`sql ... ANY(...)` -> `inArray`), validar UUID en endpoints de amigos, login case-insensitive, `activeMatchId` en `/auth/me` y eventos `friends:updated` / `presence:changed` + 3 tests de regresión en `friends.test.ts`.
 - [x] **E5-03** (`role-frontend`, `role-ux-designer`): Corregir `apiFetch` (enviar `Content-Type: application/json` solo con body para Fastify v5), clase `ApiError`, solo redirigir a `/login` en 401 (no expulsar sesión en 500/red) y `reconnectSocket()` tras autenticar.
 - [x] **E5-04** (`role-frontend`, `role-ui-designer`): Rediseño completo de Sequix en estilo mesa de salón (fieltro esmeralda, madera caoba, oro, `PlayingCard`, `PokerChip`, `SequixLogo`, `RulesModal`, hover+selección, overlay SVG dorado de secuencias y solicitudes enviadas visibles).
+
+
+## Épica 6: Mejoras de Mesa y Ergonomía Móvil (`feat/board-ux-improvements`)
+- [x] **E6-01** (`role-ui-designer`, `role-frontend`): Marcar la última carta jugada en el tablero con aro azul cielo y punto indicador para ambos jugadores.
+- [x] **E6-02** (`role-ui-designer`, `role-frontend`): Redimensionar `PokerChip` (56% esquina inferior derecha) para que rango y palo de la carta sigan 100% visibles.
+- [x] **E6-03** (`role-ux-designer`, `role-frontend`): Agrandar tablero (`660px` max / edge-to-edge en móvil) y forzar las 7 cartas de la mano en 1 sola fila (`grid-cols-7`), compatible con texto grande en iPhone.
+- [x] **E6-04** (`role-ux-designer`, `role-frontend`): Deshabilitar pistas visuales del tablero por defecto (`BOARD_HINTS_ENABLED = false`) manteniendo intacta la lógica para reactivarla.
+- [x] **E6-05** (`role-ux-designer`, `role-frontend`): Modo de edición `"Ordenar mano"` para intercambiar el orden de las cartas en mano.

@@ -66,3 +66,15 @@
   - Rediseñadas todas las pantallas de `apps/web` (`login`, `register`, `page.tsx`, `match/[id]/page.tsx`, `history/page.tsx`) y creados componentes `PlayingCard`, `PokerChip`, `SequixLogo`, `RulesModal`.
   - Verificación completa: `npm run build` (5/5), `npm run typecheck` (8/8) y `npm run test` (13/13 pasando).
 - **Siguiente paso:** Subir cambios a GitHub (`git push origin main`), actualizar el VPS (`/var/www/sequix`) con `docs/06-devops/ACTUALIZAR_VPS_MANUAL.md` y probar el flujo completo de amigos + 1v1 en vivo.
+
+## Sesión #3 — 2026-12-03 (Rama `feat/board-ux-improvements`)
+- **Participantes:** Usuario + Orquestador (coordinando `role-ui-designer`, `role-ux-designer`, `role-frontend`)
+- **Logros:**
+  - Creada rama aislada `feat/board-ux-improvements` (sin tocar `main`).
+  - Rediseñado `PokerChip` para no tapar la esquina superior izquierda (rango + palo) de la carta.
+  - Mejorado indicador de última jugada en el tablero (aro + punto azul cielo para ambos jugadores).
+  - Mano de 7 cartas en 1 sola fila (`grid-cols-7` en móvil) resistente a texto grande en iPhone, y tablero más grande.
+  - Deshabilitadas las pistas visuales del tablero (`BOARD_HINTS_ENABLED = false`) sin eliminar la funcionalidad.
+  - Añadido modo de edición `"Ordenar mano"` para reordenar cartas libremente en mano.
+  - Verificado `npm run build` (5/5), `npm run typecheck` (8/8) y `npm run test` (13/13).
+- **Siguiente paso:** Probar `feat/board-ux-improvements` en el VPS; si gusta, hacer merge a `main`.

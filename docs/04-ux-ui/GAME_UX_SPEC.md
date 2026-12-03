@@ -33,3 +33,12 @@
 
 ### D. Crónica de Partidas (`/history`)
 - Registro limpio de victorias, derrotas y empates con rival, secuencias logradas y fecha, manteniendo el mismo manejo seguro de errores (sin redirección falsa ante errores de red).
+
+---
+
+## 2. Mejoras de Ergonomía en Mesa (Rama `feat/board-ux-improvements`)
+- **Última Carta Jugada Visible:** Independientemente de quién la jugó, la casilla de `lastMove` muestra un aro luminoso azul cielo y un punto indicador en la esquina superior derecha.
+- **Legibilidad de Carta bajo Ficha:** `PokerChip` ocupa ~56% de la casilla en la esquina inferior derecha, manteniendo siempre visible el rango y palo de la esquina superior izquierda.
+- **Mano de 7 Cartas en 1 Sola Fila:** En pantallas móviles (incluyendo iPhone con texto grande), la mano usa un grid de 7 columnas (`grid-cols-7`) para evitar el salto de 6+1.
+- **Pistas Deshabilitadas por Defecto:** `showBoardHints` inicia en `false` (no resalta en amarillo las casillas válidas), manteniendo la lógica intacta para reactivarla cuando se desee.
+- **Modo Edición de Mano (`Ordenar mano`):** Permite reordenar libremente las cartas en mano tocando dos cartas para intercambiarlas.

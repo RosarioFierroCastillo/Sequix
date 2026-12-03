@@ -15,17 +15,29 @@ export function PokerChip({ color, locked = false, size = "md" }: PokerChipProps
         : "from-rose-400 via-rose-600 to-rose-900 border-rose-200/90";
 
   const symbol = color === "blue" ? "●" : color === "green" ? "◆" : "▲";
-  const innerSize = size === "sm" ? "h-4 w-4 text-[8px]" : "inset-1 sm:inset-1.5 text-[10px] sm:text-xs";
 
+  if (size === "sm") {
+    return (
+      <span
+        className={`pointer-events-none relative inline-flex h-4 w-4 items-center justify-center rounded-full border-2 border-dashed bg-gradient-to-br text-[8px] ${palette} shadow-[0_2px_6px_rgba(0,0,0,0.6)] ${
+          locked ? "ring-2 ring-gold-bright shadow-[0_0_10px_rgba(243,217,125,0.85)]" : ""
+        }`}
+      >
+        <span className="flex h-[70%] w-[70%] items-center justify-center rounded-full border border-white/35 bg-black/25 font-bold text-white">
+          {locked ? "★" : symbol}
+        </span>
+      </span>
+    );
+  }
+
+  // Board chip: anchored to bottom-right (~56% size) so the card's top-left rank & suit stay clearly visible
   return (
     <span
-      className={`chip-drop pointer-events-none absolute ${
-        size === "sm" ? "relative inline-flex" : ""
-      } ${innerSize} flex items-center justify-center rounded-full border-2 border-dashed bg-gradient-to-br ${palette} shadow-[0_3px_8px_rgba(0,0,0,0.65)] ${
-        locked ? "ring-2 ring-gold-bright shadow-[0_0_12px_rgba(243,217,125,0.85)]" : ""
+      className={`chip-drop pointer-events-none absolute bottom-0.5 right-0.5 flex h-[56%] w-[56%] items-center justify-center rounded-full border-[1.5px] sm:border-2 border-dashed bg-gradient-to-br text-[8px] sm:text-[10px] ${palette} shadow-[0_2px_6px_rgba(0,0,0,0.65)] ${
+        locked ? "ring-2 ring-gold-bright shadow-[0_0_10px_rgba(243,217,125,0.9)]" : ""
       }`}
     >
-      <span className="flex h-[70%] w-[70%] items-center justify-center rounded-full border border-white/35 bg-black/25 font-bold text-white shadow-inner">
+      <span className="flex h-[68%] w-[68%] items-center justify-center rounded-full border border-white/35 bg-black/25 font-bold text-white shadow-inner">
         {locked ? "★" : symbol}
       </span>
     </span>

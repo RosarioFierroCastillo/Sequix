@@ -6,7 +6,10 @@ interface PlayingCardProps {
   variant?: "board" | "hand";
   selected?: boolean;
   isDead?: boolean;
+  /** Visual yellow hint highlight (controlled by hint toggle) */
   highlighted?: boolean;
+  /** Whether clicking this board cell is a valid move */
+  canPlay?: boolean;
   isLastMove?: boolean;
   disabled?: boolean;
   onClick?: () => void;
@@ -21,6 +24,7 @@ export function PlayingCard({
   selected = false,
   isDead = false,
   highlighted = false,
+  canPlay = false,
   isLastMove = false,
   disabled = false,
   onClick,
@@ -36,8 +40,8 @@ export function PlayingCard({
         className="relative flex h-full w-full flex-col items-center justify-center rounded-md border border-gold/70 bg-gradient-to-br from-amber-500/30 via-wood-mid to-wood-dark text-gold-bright shadow-inner select-none"
         title="Esquina FREE (Comodín para ambos jugadores)"
       >
-        <span className="text-sm sm:text-lg leading-none drop-shadow">★</span>
-        <span className="mt-0.5 font-display text-[7px] sm:text-[9px] font-bold tracking-wider text-gold-bright/90">
+        <span className="text-xs sm:text-lg leading-none drop-shadow">★</span>
+        <span className="mt-0.5 font-display text-[6px] sm:text-[9px] font-bold tracking-wider text-gold-bright/90">
           FREE
         </span>
         {children}
@@ -53,31 +57,40 @@ export function PlayingCard({
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className={`card-ivory relative flex h-full w-full flex-col items-center justify-center rounded-md transition duration-150 select-none ${
+        className={`card-ivory relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded sm:rounded-md transition duration-150 select-none ${
           highlighted
             ? "cell-target-pulse z-10 scale-[1.03] cursor-pointer !bg-amber-50 ring-2 ring-gold-bright"
             : isLastMove
-              ? "ring-2 ring-sky-400 shadow-lg"
+              ? "z-10 ring-2 ring-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.85)]"
               : "opacity-95"
-        } ${disabled && !highlighted ? "cursor-default" : ""}`}
+        } ${canPlay ? "cursor-pointer hover:brightness-105" : disabled ? "cursor-default" : ""}`}
       >
-        <span
-          className={`absolute left-1 top-0.5 text-[8px] sm:text-[10px] font-extrabold leading-none ${suitColor}`}
+        {/* Top-left rank + suit stays unobstructed even when a PokerChip is placed */}
+        <div
+          className={`absolute left-0.5 top-0.5 flex items-center gap-[1px] rounded bg-white/85 px-0.5 text-[8px] sm:text-[10px] font-extrabold leading-none ${suitColor}`}
         >
-          {display.rank}
+          <span>{display.rank}</span>
+          <span className="text-[7px] sm:text-[9px]">{display.suitSymbol}</span>
+        </div>
+
+        {/* Last-move indicator dot */}
+        {isLastMove && (
+          <span
+            title="Última jugada"
+            className="absolute right-0.5 top-0.5 z-20 h-2 w-2 rounded-full bg-sky-400 ring-1 ring-white shadow-[0_0_6px_#38bdf8]"
+          />
+        )}
+
+        <span className={`mt-1 text-xs sm:text-xl leading-none opacity-80 ${suitColor}`}>
+          {display.suitSymbol}
         </span>
-        <span className={`text-sm sm:text-xl leading-none ${suitColor}`}>{display.suitSymbol}</span>
-        <span
-          className={`hidden sm:block text-[9px] font-bold leading-none mt-0.5 opacity-80 ${suitColor}`}
-        >
-          {display.rank}
-        </span>
+
         {children}
       </button>
     );
   }
 
-  // Hand variant
+  // Hand variant: responsive width so 7 cards fit in 1 single row even on small phones / iOS Large Text
   return (
     <button
       type="button"
@@ -85,34 +98,36 @@ export function PlayingCard({
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className={`card-ivory group relative flex h-20 w-14 sm:h-24 sm:w-16 flex-col items-center justify-between rounded-xl p-1.5 transition-all duration-150 select-none ${
+      className={`card-ivory group relative flex h-[68px] w-full max-w-[66px] sm:h-24 sm:w-16 flex-col items-center justify-between rounded-lg sm:rounded-xl p-1 sm:p-1.5 transition-all duration-150 select-none ${
         selected
-          ? "-translate-y-3 ring-2 ring-gold-bright shadow-[0_12px_24px_rgba(212,175,55,0.45)]"
-          : "hover:-translate-y-1.5 hover:shadow-xl"
-      } ${isDead ? "opacity-75 ring-1 ring-amber-500/70" : ""} disabled:cursor-not-allowed disabled:opacity-55`}
+          ? "-translate-y-2 sm:-translate-y-3 ring-2 ring-gold-bright shadow-[0_10px_20px_rgba(212,175,55,0.45)]"
+          : "hover:-translate-y-1 hover:shadow-xl"
+      } ${isDead ? "opacity-80 ring-1 ring-amber-500/80" : ""} disabled:cursor-not-allowed disabled:opacity-55`}
     >
-      <div className={`flex w-full items-center justify-between text-xs sm:text-sm font-extrabold leading-none ${suitColor}`}>
+      <div
+        className={`flex w-full items-center justify-between text-[11px] sm:text-sm font-extrabold leading-none ${suitColor}`}
+      >
         <span>{display.rank}</span>
         <span>{display.suitSymbol}</span>
       </div>
 
-      <span className={`text-2xl sm:text-3xl leading-none ${suitColor}`}>{display.suitSymbol}</span>
+      <span className={`text-lg sm:text-3xl leading-none ${suitColor}`}>{display.suitSymbol}</span>
 
-      <div className="w-full text-center">
+      <div className="w-full text-center leading-none">
         {display.isTwoEyedJack ? (
-          <span className="block rounded bg-emerald-700 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white">
+          <span className="block truncate rounded bg-emerald-700 px-0.5 py-0.5 text-[7px] sm:text-[8px] font-bold uppercase tracking-tight text-white">
             Comodín
           </span>
         ) : display.isOneEyedJack ? (
-          <span className="block rounded bg-rose-700 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white">
+          <span className="block truncate rounded bg-rose-700 px-0.5 py-0.5 text-[7px] sm:text-[8px] font-bold uppercase tracking-tight text-white">
             Quitar
           </span>
         ) : isDead ? (
-          <span className="block rounded bg-amber-600 px-1 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white">
+          <span className="block truncate rounded bg-amber-600 px-0.5 py-0.5 text-[7px] sm:text-[8px] font-bold uppercase tracking-tight text-white">
             Muerta
           </span>
         ) : (
-          <span className={`block text-right text-[10px] font-bold opacity-70 ${suitColor}`}>
+          <span className={`block text-right text-[9px] sm:text-[10px] font-bold opacity-70 ${suitColor}`}>
             {display.rank}
           </span>
         )}

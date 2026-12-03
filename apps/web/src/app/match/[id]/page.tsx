@@ -11,14 +11,54 @@ import { SequixLogo } from "@/components/SequixLogo";
 import { formatCardDisplay } from "@/lib/cards";
 import { getSocket } from "@/lib/socket";
 
+/**
+ * Feature flag for board target hints ("pistas").
+ * Disabled by default per user request; set to `true` to re-enable visual target highlights.
+ */
+const BOARD_HINTS_ENABLED = false;
+
+/**
+ * Reconciles a player's custom card order with the latest authoritative hand from the server.
+ * Preserves existing relative order (even with duplicate card codes) and appends newly drawn cards.
+ */
+function reconcileOrderedHand(prevOrder: CardCode[], serverHand: CardCode[]): CardCode[] {
+  if (prevOrder.length === 0) return [...serverHand];
+
+  const remainingCounts = new Map<CardCode, number>();
+  for (const c of serverHand) {
+    remainingCounts.set(c, (remainingCounts.get(c) ?? 0) + 1);
+  }
+
+  const nextOrder: CardCode[] = [];
+  for (const c of prevOrder) {
+    const count = remainingCounts.get(c) ?? 0;
+    if (count > 0) {
+      nextOrder.push(c);
+      remainingCounts.set(c, count - 1);
+    }
+  }
+
+  // Append any newly drawn cards
+  for (const [card, count] of remainingCounts.entries()) {
+    for (let i = 0; i < count; i++) {
+      nextOrder.push(card);
+    }
+  }
+
+  return nextOrder;
+}
+
 export default function MatchPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const matchId = params.id;
 
   const [gameState, setGameState] = useState<SanitizedGameState | null>(null);
+  const [orderedHand, setOrderedHand] = useState<CardCode[]>([]);
   const [selectedCardIndex, setSelectedCardIndex] = useState<number | null>(null);
   const [hoveredCardIndex, setHoveredCardIndex] = useState<number | null>(null);
+  const [isReordering, setIsReordering] = useState(false);
+  const [swapSourceIndex, setSwapSourceIndex] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rematchVotes, setRematchVotes] = useState<string[]>([]);
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -32,6 +72,7 @@ export default function MatchPage() {
 
     const onState = (state: SanitizedGameState) => {
       setGameState(state);
+      setOrderedHand((prev) => reconcileOrderedHand(prev, state.myHand));
       setErrorMsg(null);
     };
     const onError = (err: { message: string }) => {
@@ -46,6 +87,9 @@ export default function MatchPage() {
       setRematchVotes([]);
       setSelectedCardIndex(null);
       setHoveredCardIndex(null);
+      setIsReordering(false);
+      setSwapSourceIndex(null);
+      setOrderedHand([]);
       router.push(`/match/${newMatchId}`);
     };
 
@@ -66,17 +110,12 @@ export default function MatchPage() {
     };
   }, [matchId, router]);
 
-  // Selected card takes priority; hovering previews valid targets smoothly
-  const activePreviewIndex = selectedCardIndex ?? hoveredCardIndex;
+  const activePreviewIndex = isReordering ? null : (selectedCardIndex ?? hoveredCardIndex);
   const activeCard: CardCode | null =
-    gameState && activePreviewIndex !== null
-      ? (gameState.myHand[activePreviewIndex] ?? null)
-      : null;
+    activePreviewIndex !== null ? (orderedHand[activePreviewIndex] ?? null) : null;
 
   const selectedCard: CardCode | null =
-    gameState && selectedCardIndex !== null
-      ? (gameState.myHand[selectedCardIndex] ?? null)
-      : null;
+    !isReordering && selectedCardIndex !== null ? (orderedHand[selectedCardIndex] ?? null) : null;
 
   const isMyTurn = gameState ? gameState.currentTurnUserId === gameState.myUserId : false;
   const myPlayer = gameState?.players.find((p) => p.userId === gameState.myUserId);
@@ -85,7 +124,7 @@ export default function MatchPage() {
   const deadCardSet = useMemo(() => {
     const set = new Set<CardCode>();
     if (!gameState) return set;
-    for (const card of gameState.myHand) {
+    for (const card of orderedHand) {
       const info = formatCardDisplay(card);
       if (info.isOneEyedJack || info.isTwoEyedJack) continue;
       let hasOpen = false;
@@ -101,29 +140,22 @@ export default function MatchPage() {
       if (!hasOpen) set.add(card);
     }
     return set;
-  }, [gameState]);
+  }, [gameState, orderedHand]);
 
-  function isCellHighlighted(cell: BoardCell): boolean {
-    if (!activeCard || !isMyTurn || !myPlayer) return false;
+  function isValidBoardTarget(cell: BoardCell, card: CardCode | null): boolean {
+    if (!card || !isMyTurn || !myPlayer) return false;
     if (cell.card === "FREE") return false;
-    const info = formatCardDisplay(activeCard);
+    const info = formatCardDisplay(card);
     if (info.isTwoEyedJack) return cell.chipTeam === null;
     if (info.isOneEyedJack) {
       return cell.chipTeam !== null && cell.chipTeam !== myPlayer.teamIndex && !cell.locked;
     }
-    return cell.card === activeCard && cell.chipTeam === null;
+    return cell.card === card && cell.chipTeam === null;
   }
 
   function handleCellClick(cell: BoardCell) {
-    if (!gameState || !isMyTurn || !selectedCard) return;
-    const info = formatCardDisplay(selectedCard);
-    if (cell.card === "FREE") return;
-    const isValid = info.isTwoEyedJack
-      ? cell.chipTeam === null
-      : info.isOneEyedJack
-        ? cell.chipTeam !== null && cell.chipTeam !== myPlayer?.teamIndex && !cell.locked
-        : cell.card === selectedCard && cell.chipTeam === null;
-    if (!isValid) return;
+    if (!gameState || !isMyTurn || !selectedCard || isReordering) return;
+    if (!isValidBoardTarget(cell, selectedCard)) return;
 
     getSocket().emit("match:play_card", {
       matchId: gameState.matchId,
@@ -135,8 +167,36 @@ export default function MatchPage() {
     setHoveredCardIndex(null);
   }
 
+  function handleHandCardClick(idx: number) {
+    if (isReordering) {
+      if (swapSourceIndex === null) {
+        setSwapSourceIndex(idx);
+      } else if (swapSourceIndex === idx) {
+        setSwapSourceIndex(null);
+      } else {
+        setOrderedHand((prev) => {
+          const copy = [...prev];
+          const tmp = copy[swapSourceIndex]!;
+          copy[swapSourceIndex] = copy[idx]!;
+          copy[idx] = tmp;
+          return copy;
+        });
+        setSwapSourceIndex(null);
+      }
+      return;
+    }
+    setSelectedCardIndex(selectedCardIndex === idx ? null : idx);
+  }
+
+  function toggleReorderMode() {
+    setIsReordering((prev) => !prev);
+    setSwapSourceIndex(null);
+    setSelectedCardIndex(null);
+    setHoveredCardIndex(null);
+  }
+
   function handleDiscardDead(card: CardCode) {
-    if (!gameState || !isMyTurn) return;
+    if (!gameState || !isMyTurn || isReordering) return;
     getSocket().emit("match:discard_dead", {
       matchId: gameState.matchId,
       card,
@@ -182,10 +242,10 @@ export default function MatchPage() {
   ).length;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-5xl flex-col justify-between gap-2 p-2 sm:p-4">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col justify-between gap-1.5 p-1.5 sm:gap-2.5 sm:p-4">
       {/* Opponent & Table Header */}
-      <header className="wood-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
-        <div className="flex items-center gap-3">
+      <header className="wood-panel flex flex-wrap items-center justify-between gap-2 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-4 sm:py-2.5">
+        <div className="flex items-center gap-2 sm:gap-3">
           {opponent && <PokerChip color={opponent.chipColor} size="sm" />}
           <div>
             <div className="flex items-center gap-1.5">
@@ -194,24 +254,22 @@ export default function MatchPage() {
                   opponent?.connected ? "bg-emerald-400" : "bg-rose-500"
                 }`}
               />
-              <span className="text-sm font-bold text-amber-50">
+              <span className="text-xs sm:text-sm font-bold text-amber-50">
                 {opponent?.username ?? "Oponente"}
               </span>
             </div>
-            {/* Opponent mini card backs */}
-            <div className="mt-1 flex items-center gap-1">
+            <div className="mt-0.5 flex items-center gap-0.5">
               {Array.from({ length: opponent?.handCount ?? 0 }).map((_, i) => (
-                <span key={i} className="card-back-pattern inline-block h-3.5 w-2.5 rounded-[2px]" />
+                <span key={i} className="card-back-pattern inline-block h-3 w-2 rounded-[2px]" />
               ))}
             </div>
           </div>
 
-          {/* Opponent Sequence Medallions */}
           <div className="ml-1 flex items-center gap-1" title="Secuencias del rival">
             {Array.from({ length: gameState.sequencesRequired }).map((_, idx) => (
               <span
                 key={idx}
-                className={`flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold ${
+                className={`flex h-4 w-4 sm:h-5 sm:w-5 items-center justify-center rounded-full border text-[9px] sm:text-[10px] font-bold ${
                   idx < oppSequences
                     ? "border-gold-bright bg-gold text-wood-dark shadow-[0_0_8px_rgba(243,217,125,0.8)]"
                     : "border-gold/30 bg-felt-deep text-amber-200/30"
@@ -225,7 +283,7 @@ export default function MatchPage() {
 
         {/* Turn Indicator */}
         <div
-          className={`rounded-full border px-4 py-1 font-display text-xs font-extrabold uppercase tracking-widest shadow ${
+          className={`rounded-full border px-3 py-0.5 sm:px-4 sm:py-1 font-display text-[10px] sm:text-xs font-extrabold uppercase tracking-wider shadow ${
             gameState.status === "finished"
               ? "border-gold-bright bg-amber-900/70 text-gold-bright"
               : isMyTurn
@@ -237,15 +295,15 @@ export default function MatchPage() {
             ? "Duelo Finalizado"
             : isMyTurn
               ? "★ Tu Turno ★"
-              : `Turno de ${opponent?.username ?? "rival"}`}
+              : `Turno: ${opponent?.username ?? "rival"}`}
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => setRulesOpen(true)}
-            className="rounded-lg border border-gold/30 bg-felt-deep px-2.5 py-1 text-[11px] font-semibold text-amber-100 hover:bg-gold/15"
+            className="rounded-lg border border-gold/30 bg-felt-deep px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-amber-100 hover:bg-gold/15"
           >
             Reglas
           </button>
@@ -253,7 +311,7 @@ export default function MatchPage() {
             <button
               type="button"
               onClick={handleForfeit}
-              className="rounded-lg border border-rose-400/35 bg-rose-950/40 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/50"
+              className="rounded-lg border border-rose-400/35 bg-rose-950/40 px-2 py-1 text-[10px] sm:text-[11px] font-semibold text-rose-200 hover:bg-rose-900/50"
             >
               Rendirse
             </button>
@@ -262,18 +320,18 @@ export default function MatchPage() {
       </header>
 
       {errorMsg && (
-        <div className="rounded-xl border border-rose-400/50 bg-rose-950/75 px-3 py-1.5 text-center text-xs font-medium text-rose-200">
+        <div className="rounded-xl border border-rose-400/50 bg-rose-950/75 px-3 py-1 text-center text-xs font-medium text-rose-200">
           {errorMsg}
         </div>
       )}
 
-      {/* Center Table: 10x10 Board + Side Deck Info */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 lg:flex-row lg:items-center">
-        {/* Mahogany Wood Frame around 10x10 Board */}
-        <section className="wood-panel relative w-full max-w-[590px] aspect-square rounded-2xl p-2 sm:p-3">
-          <div className="relative grid h-full w-full grid-cols-10 grid-rows-10 gap-1 sm:gap-1.5 rounded-xl bg-felt-deep/90 p-1.5 shadow-inner">
+      {/* Center Table: Larger 10x10 Board + Side Deck Info */}
+      <div className="flex flex-1 flex-col items-center justify-center gap-2 lg:flex-row lg:items-center">
+        <section className="wood-panel relative w-full max-w-[660px] aspect-square rounded-xl sm:rounded-2xl p-1 sm:p-2.5">
+          <div className="relative grid h-full w-full grid-cols-10 grid-rows-10 gap-0.5 sm:gap-1.5 rounded-lg sm:rounded-xl bg-felt-deep/90 p-1 sm:p-1.5 shadow-inner">
             {gameState.board.flat().map((cell) => {
-              const highlighted = isCellHighlighted(cell);
+              const canPlay = isValidBoardTarget(cell, selectedCard);
+              const showHint = BOARD_HINTS_ENABLED && isValidBoardTarget(cell, activeCard);
               const isLastMove =
                 gameState.lastMove?.row === cell.row && gameState.lastMove?.col === cell.col;
               const chipOwner =
@@ -286,9 +344,10 @@ export default function MatchPage() {
                   key={`${cell.row}-${cell.col}`}
                   card={cell.card}
                   variant="board"
-                  highlighted={highlighted}
+                  highlighted={showHint}
+                  canPlay={canPlay}
                   isLastMove={isLastMove}
-                  disabled={!highlighted || !selectedCard}
+                  disabled={!canPlay}
                   onClick={() => handleCellClick(cell)}
                 >
                   {chipOwner && <PokerChip color={chipOwner.chipColor} locked={cell.locked} />}
@@ -301,7 +360,7 @@ export default function MatchPage() {
               <svg
                 viewBox="0 0 100 100"
                 preserveAspectRatio="none"
-                className="pointer-events-none absolute inset-1.5 h-[calc(100%-0.75rem)] w-[calc(100%-0.75rem)] z-20"
+                className="pointer-events-none absolute inset-1 sm:inset-1.5 h-[calc(100%-0.5rem)] w-[calc(100%-0.5rem)] sm:h-[calc(100%-0.75rem)] sm:w-[calc(100%-0.75rem)] z-20"
               >
                 {gameState.completedSequences.map((seq, idx) => {
                   const first = seq.cells[0];
@@ -330,35 +389,35 @@ export default function MatchPage() {
           </div>
         </section>
 
-        {/* Deck & Discard Tray */}
-        <aside className="wood-panel flex w-full max-w-[590px] items-center justify-between gap-4 rounded-2xl px-4 py-2.5 lg:w-44 lg:flex-col lg:py-4">
-          <div className="flex items-center gap-3 lg:flex-col lg:text-center">
-            <div className="card-back-pattern flex h-12 w-9 sm:h-14 sm:w-10 items-center justify-center rounded-lg shadow">
-              <span className="font-display text-xs font-bold text-gold-bright">
+        {/* Compact Deck & Last Played Card Tray */}
+        <aside className="wood-panel flex w-full max-w-[660px] items-center justify-between gap-3 rounded-xl sm:rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2.5 lg:w-40 lg:flex-col lg:py-4">
+          <div className="flex items-center gap-2.5 lg:flex-col lg:text-center">
+            <div className="card-back-pattern flex h-9 w-7 sm:h-12 sm:w-9 items-center justify-center rounded-md shadow">
+              <span className="font-display text-[10px] sm:text-xs font-bold text-gold-bright">
                 {gameState.deckRemainingCount}
               </span>
             </div>
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-amber-200/60">Mazo</p>
-              <p className="text-xs font-semibold text-amber-50">
+              <p className="text-[9px] uppercase tracking-widest text-amber-200/60">Mazo</p>
+              <p className="text-[11px] sm:text-xs font-semibold text-amber-50">
                 {gameState.deckRemainingCount} cartas
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 lg:flex-col lg:text-center">
+          <div className="flex items-center gap-2.5 lg:flex-col lg:text-center">
             {gameState.discardPileTop ? (
-              <div className="h-12 w-9 sm:h-14 sm:w-10">
+              <div className="h-9 w-7 sm:h-12 sm:w-9">
                 <PlayingCard card={gameState.discardPileTop} variant="board" disabled />
               </div>
             ) : (
-              <div className="flex h-12 w-9 sm:h-14 sm:w-10 items-center justify-center rounded-lg border border-dashed border-gold/30 text-[10px] text-amber-200/40">
+              <div className="flex h-9 w-7 sm:h-12 sm:w-9 items-center justify-center rounded-md border border-dashed border-gold/30 text-[10px] text-amber-200/40">
                 —
               </div>
             )}
             <div>
-              <p className="text-[10px] uppercase tracking-widest text-amber-200/60">Última</p>
-              <p className="text-xs font-semibold text-amber-50">
+              <p className="text-[9px] uppercase tracking-widest text-amber-200/60">Última</p>
+              <p className="text-[11px] sm:text-xs font-semibold text-sky-300">
                 {gameState.discardPileTop ?? "Sin jugadas"}
               </p>
             </div>
@@ -366,19 +425,17 @@ export default function MatchPage() {
         </aside>
       </div>
 
-      {/* Player Hand Dock */}
-      <section className="wood-panel rounded-2xl px-3.5 py-3">
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex items-center gap-2.5">
+      {/* Player Hand Dock: Always 1 single row for all 7 cards */}
+      <section className="wood-panel rounded-xl sm:rounded-2xl px-2 py-2 sm:px-3.5 sm:py-3">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs">
+          <div className="flex items-center gap-2">
             {myPlayer && <PokerChip color={myPlayer.chipColor} size="sm" />}
-            <span className="font-semibold text-amber-50">
-              Tu mano ({myPlayer?.username})
-            </span>
+            <span className="font-semibold text-amber-50">{myPlayer?.username}</span>
             <div className="flex items-center gap-1" title="Tus secuencias">
               {Array.from({ length: gameState.sequencesRequired }).map((_, idx) => (
                 <span
                   key={idx}
-                  className={`flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-bold ${
+                  className={`flex h-4 w-4 sm:h-5 sm:w-5 items-center justify-center rounded-full border text-[9px] sm:text-[10px] font-bold ${
                     idx < mySequences
                       ? "border-gold-bright bg-gold text-wood-dark shadow-[0_0_8px_rgba(243,217,125,0.8)]"
                       : "border-gold/30 bg-felt-deep text-amber-200/30"
@@ -390,43 +447,80 @@ export default function MatchPage() {
             </div>
           </div>
 
-          <span className="text-gold-bright font-medium">
-            {!isMyTurn
-              ? "Esperando jugada del rival..."
-              : selectedCard
-                ? formatCardDisplay(selectedCard).isTwoEyedJack
-                  ? "Jack de 2 ojos: toca cualquier casilla libre en el tablero"
-                  : formatCardDisplay(selectedCard).isOneEyedJack
-                    ? "Jack de 1 ojo: toca una ficha rival no bloqueada para quitarla"
-                    : "Toca una de las casillas iluminadas en dorado"
-                : "Pasa el mouse o selecciona una carta de tu mano"}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="hidden sm:inline font-medium text-gold-bright">
+              {isReordering
+                ? swapSourceIndex !== null
+                  ? "Toca otra carta para intercambiarla"
+                  : "Toca dos cartas para cambiar su orden"
+                : !isMyTurn
+                  ? "Esperando jugada del rival..."
+                  : selectedCard
+                    ? formatCardDisplay(selectedCard).isTwoEyedJack
+                      ? "Jack de 2 ojos: toca cualquier casilla libre"
+                      : formatCardDisplay(selectedCard).isOneEyedJack
+                        ? "Jack de 1 ojo: toca una ficha rival no bloqueada"
+                        : "Toca la carta correspondiente en el tablero"
+                    : "Selecciona una carta para jugar"}
+            </span>
+            <button
+              type="button"
+              onClick={toggleReorderMode}
+              className={`rounded-lg border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider transition ${
+                isReordering
+                  ? "border-gold-bright bg-gold text-wood-dark"
+                  : "border-gold/35 bg-felt-deep text-amber-100 hover:bg-gold/15"
+              }`}
+            >
+              {isReordering ? "Listo" : "Ordenar mano"}
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-end justify-center gap-2 sm:gap-2.5 pt-2">
-          {gameState.myHand.map((card, idx) => {
-            const isSelected = selectedCardIndex === idx;
+        {/* Mobile contextual hint */}
+        <p className="mb-1.5 text-center text-[10px] font-medium text-gold-bright sm:hidden">
+          {isReordering
+            ? swapSourceIndex !== null
+              ? "Toca otra carta para intercambiar"
+              : "Toca dos cartas para ordenar"
+            : !isMyTurn
+              ? "Esperando al rival..."
+              : selectedCard
+                ? "Toca la casilla en el tablero"
+                : "Selecciona una carta"}
+        </p>
+
+        {/* Single-row 7-column grid on mobile; centered row on desktop */}
+        <div className="grid grid-cols-7 gap-1 sm:flex sm:flex-wrap sm:items-end sm:justify-center sm:gap-2.5 pt-1">
+          {orderedHand.map((card, idx) => {
+            const isSelected = isReordering ? swapSourceIndex === idx : selectedCardIndex === idx;
             const isDead = deadCardSet.has(card);
 
             return (
-              <div key={`${card}-${idx}`} className="flex flex-col items-center gap-1.5">
+              <div key={`${card}-${idx}`} className="flex min-w-0 flex-col items-center gap-1">
                 <PlayingCard
                   card={card}
                   variant="hand"
                   selected={isSelected}
                   isDead={isDead}
-                  disabled={!isMyTurn || gameState.status !== "active"}
-                  onClick={() => setSelectedCardIndex(isSelected ? null : idx)}
-                  onMouseEnter={() => setHoveredCardIndex(idx)}
-                  onMouseLeave={() => setHoveredCardIndex(null)}
+                  disabled={
+                    gameState.status !== "active" || (!isReordering && !isMyTurn)
+                  }
+                  onClick={() => handleHandCardClick(idx)}
+                  onMouseEnter={() => {
+                    if (!isReordering) setHoveredCardIndex(idx);
+                  }}
+                  onMouseLeave={() => {
+                    if (!isReordering) setHoveredCardIndex(null);
+                  }}
                 />
-                {isDead && isMyTurn && !gameState.deadCardDiscardedThisTurn && (
+                {!isReordering && isDead && isMyTurn && !gameState.deadCardDiscardedThisTurn && (
                   <button
                     type="button"
                     onClick={() => handleDiscardDead(card)}
-                    className="rounded-md bg-amber-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow hover:bg-amber-500"
+                    className="w-full rounded bg-amber-600 px-1 py-0.5 text-[8px] sm:text-[10px] font-bold uppercase tracking-tight text-white shadow hover:bg-amber-500"
                   >
-                    Descartar
+                    Dead
                   </button>
                 )}
               </div>
