@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { BoardCell, CardCode, SanitizedGameState } from "@sequence/shared-types";
 import { PlayingCard } from "@/components/PlayingCard";
 import { PokerChip } from "@/components/PokerChip";
@@ -62,6 +62,7 @@ export default function MatchPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rematchVotes, setRematchVotes] = useState<string[]>([]);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const prevTurnUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const socket = getSocket();
@@ -71,6 +72,19 @@ export default function MatchPage() {
     };
 
     const onState = (state: SanitizedGameState) => {
+      // Vibrate subtly on supported mobile devices (Android) when turn switches from rival to me
+      if (
+        state.status === "active" &&
+        prevTurnUserIdRef.current !== null &&
+        prevTurnUserIdRef.current !== state.myUserId &&
+        state.currentTurnUserId === state.myUserId &&
+        typeof navigator !== "undefined" &&
+        typeof navigator.vibrate === "function"
+      ) {
+        navigator.vibrate([40, 35, 55]);
+      }
+      prevTurnUserIdRef.current = state.currentTurnUserId;
+
       setGameState(state);
       setOrderedHand((prev) => reconcileOrderedHand(prev, state.myHand));
       setErrorMsg(null);
@@ -242,7 +256,7 @@ export default function MatchPage() {
   ).length;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col justify-between gap-1.5 p-1.5 sm:gap-2.5 sm:p-4">
+    <main className="mx-auto flex min-h-screen max-w-6xl flex-col justify-between gap-1 p-1 sm:gap-2.5 sm:p-4">
       {/* Opponent & Table Header */}
       <header className="wood-panel flex flex-wrap items-center justify-between gap-2 rounded-xl sm:rounded-2xl px-2.5 py-2 sm:px-4 sm:py-2.5">
         <div className="flex items-center gap-2 sm:gap-3">
@@ -326,9 +340,9 @@ export default function MatchPage() {
       )}
 
       {/* Center Table: Larger 10x10 Board + Side Deck Info */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 lg:flex-row lg:items-center">
-        <section className="wood-panel relative w-full max-w-[660px] aspect-square rounded-xl sm:rounded-2xl p-1 sm:p-2.5">
-          <div className="relative grid h-full w-full grid-cols-10 grid-rows-10 gap-0.5 sm:gap-1.5 rounded-lg sm:rounded-xl bg-felt-deep/90 p-1 sm:p-1.5 shadow-inner">
+      <div className="flex flex-1 flex-col items-center justify-center gap-1 sm:gap-2 lg:flex-row lg:items-center">
+        <section className="wood-panel relative w-full max-w-[660px] aspect-square rounded-lg sm:rounded-2xl p-0.5 sm:p-2.5">
+          <div className="relative grid h-full w-full grid-cols-10 grid-rows-10 gap-[2px] sm:gap-1.5 rounded-md sm:rounded-xl bg-felt-deep/90 p-0.5 sm:p-1.5 shadow-inner">
             {gameState.board.flat().map((cell) => {
               const canPlay = isValidBoardTarget(cell, selectedCard);
               const showHint = BOARD_HINTS_ENABLED && isValidBoardTarget(cell, activeCard);
@@ -390,7 +404,7 @@ export default function MatchPage() {
         </section>
 
         {/* Compact Deck & Last Played Card Tray */}
-        <aside className="wood-panel flex w-full max-w-[660px] items-center justify-between gap-3 rounded-xl sm:rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2.5 lg:w-40 lg:flex-col lg:py-4">
+        <aside className="wood-panel flex w-full max-w-[660px] items-center justify-between gap-2 rounded-lg sm:rounded-2xl px-2.5 py-1 sm:px-4 sm:py-2.5 lg:w-40 lg:flex-col lg:py-4">
           <div className="flex items-center gap-2.5 lg:flex-col lg:text-center">
             <div className="card-back-pattern flex h-9 w-7 sm:h-12 sm:w-9 items-center justify-center rounded-md shadow">
               <span className="font-display text-[10px] sm:text-xs font-bold text-gold-bright">
@@ -426,7 +440,7 @@ export default function MatchPage() {
       </div>
 
       {/* Player Hand Dock: Always 1 single row for all 7 cards */}
-      <section className="wood-panel rounded-xl sm:rounded-2xl px-2 py-2 sm:px-3.5 sm:py-3">
+      <section className="wood-panel rounded-lg sm:rounded-2xl px-1.5 py-1.5 sm:px-3.5 sm:py-3">
         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] sm:text-xs">
           <div className="flex items-center gap-2">
             {myPlayer && <PokerChip color={myPlayer.chipColor} size="sm" />}

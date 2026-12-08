@@ -78,3 +78,10 @@
   - Añadido modo de edición `"Ordenar mano"` para reordenar cartas libremente en mano.
   - Verificado `npm run build` (5/5), `npm run typecheck` (8/8) y `npm run test` (13/13).
 - **Siguiente paso:** Probar `feat/board-ux-improvements` en el VPS; si gusta, hacer merge a `main`.
+
+## Sesión #3 (Continuación — Ajustes Móviles, Pulso Última Jugada y Vibración) — 2026-12-07
+- **Logros (en rama `feat/board-ux-improvements`):**
+  - Reducido el espaciado vertical en móvil (`gap-1`, `p-1`, marco/grilla compactos) para dar más espacio al tablero y aumentar altura de cartas en mano (`h-[74px]`).
+  - Añadida animación sutil `.last-move-dot` (`1.8s` pulse) en el punto azul de la última carta tirada.
+  - Añadida vibración táctil (`navigator.vibrate([40, 35, 55])` con validación segura para iOS/desktop) al cambiar el turno del rival hacia ti.
+  - Verificado `npm run build` (5/5), `npm run typecheck` (8/8) y `npm run test` (13/13).

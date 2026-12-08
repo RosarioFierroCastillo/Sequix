@@ -77,7 +77,7 @@ export function PlayingCard({
         {isLastMove && (
           <span
             title="Última jugada"
-            className="absolute right-0.5 top-0.5 z-20 h-2 w-2 rounded-full bg-sky-400 ring-1 ring-white shadow-[0_0_6px_#38bdf8]"
+            className="last-move-dot absolute right-0.5 top-0.5 z-20 h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-sky-400 ring-1 ring-white shadow-[0_0_8px_#38bdf8]"
           />
         )}
 
@@ -98,7 +98,7 @@ export function PlayingCard({
       onClick={onClick}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className={`card-ivory group relative flex h-[68px] w-full max-w-[66px] sm:h-24 sm:w-16 flex-col items-center justify-between rounded-lg sm:rounded-xl p-1 sm:p-1.5 transition-all duration-150 select-none ${
+      className={`card-ivory group relative flex h-[74px] w-full max-w-[68px] sm:h-24 sm:w-16 flex-col items-center justify-between rounded-lg sm:rounded-xl p-1 sm:p-1.5 transition-all duration-150 select-none ${
         selected
           ? "-translate-y-2 sm:-translate-y-3 ring-2 ring-gold-bright shadow-[0_10px_20px_rgba(212,175,55,0.45)]"
           : "hover:-translate-y-1 hover:shadow-xl"
