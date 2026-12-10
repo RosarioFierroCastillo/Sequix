@@ -3,24 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sequix — Minimalist Blue Preview</title>
+  <title>Sequix — Minimalist Blue & Rich Palette Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-deep: #050b18;
-      --bg-mid: #0a1733;
-      --surface: rgba(13, 27, 56, 0.78);
-      --surface-solid: #0d1b38;
+      --bg-deep: #050a18;
+      --bg-mid: #0c1938;
+      --surface: rgba(14, 26, 56, 0.78);
       --border: rgba(125, 211, 252, 0.16);
-      --border-strong: rgba(56, 189, 248, 0.42);
-      --accent: #38bdf8;
-      --accent-strong: #0284c7;
-      --text: #f1f5f9;
+      --border-strong: rgba(56, 189, 248, 0.45);
+      --sky: #38bdf8;
+      --sky-deep: #0284c7;
+      --indigo: #818cf8;
+      --indigo-deep: #4f46e5;
+      --mint: #34d399;
+      --mint-deep: #059669;
+      --coral: #fb7185;
+      --coral-deep: #e11d48;
+      --amber: #fbbf24;
+      --amber-deep: #d97706;
+      --text: #f8fafc;
       --muted: #94a3b8;
       --card-bg: #f8fafc;
-      --card-border: #cbd5e1;
       --suit-red: #e11d48;
       --suit-dark: #0f172a;
     }
@@ -33,7 +39,10 @@
       min-height: 100dvh;
       background-color: var(--bg-deep);
       background-image:
-        radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.22) 0%, rgba(10, 23, 51, 0.9) 45%, #050b18 100%);
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.22) 0%, transparent 42%),
+        radial-gradient(circle at 85% 18%, rgba(129, 140, 248, 0.2) 0%, transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+        linear-gradient(180deg, #091530 0%, #050a18 100%);
       display: flex;
       flex-direction: column;
     }
@@ -42,15 +51,10 @@
 
     /* Top Preview Bar */
     .preview-bar {
-      position: sticky;
-      top: 0;
-      z-index: 60;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      position: sticky; top: 0; z-index: 60;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 6px 12px;
-      background: rgba(5, 11, 24, 0.88);
+      background: rgba(5, 10, 24, 0.9);
       border-bottom: 1px solid var(--border);
       backdrop-filter: blur(12px);
       font-size: 11px;
@@ -62,181 +66,115 @@
       color: var(--muted);
       padding: 4px 11px;
       border-radius: 999px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 11px;
+      font-weight: 600; cursor: pointer; font-size: 11px;
       transition: all 0.15s;
     }
     .preview-tab.active {
-      background: var(--accent);
-      color: #031525;
-      border-color: var(--accent);
-      font-weight: 700;
+      background: linear-gradient(135deg, var(--sky), var(--indigo));
+      color: #041024; border-color: transparent; font-weight: 800;
     }
 
-    /* Glass Panels */
     .glass-panel {
       background: var(--surface);
       border: 1px solid var(--border);
-      backdrop-filter: blur(14px);
-      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 18px 42px rgba(2, 6, 23, 0.58);
     }
     .inner-tile {
-      background: rgba(6, 14, 32, 0.65);
+      background: rgba(7, 15, 34, 0.72);
       border: 1px solid rgba(148, 163, 184, 0.14);
     }
 
     .btn-primary {
-      background: linear-gradient(135deg, #38bdf8, #0284c7);
-      color: #ffffff;
-      border: none;
-      font-weight: 700;
-      border-radius: 10px;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+      background: linear-gradient(135deg, var(--sky) 0%, var(--indigo-deep) 100%);
+      color: #ffffff; border: none; font-weight: 700; border-radius: 11px;
+      cursor: pointer; box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
       transition: transform 0.1s, filter 0.15s;
     }
     .btn-primary:active { transform: scale(0.97); }
+    .btn-mint {
+      background: linear-gradient(135deg, var(--mint), var(--mint-deep));
+      color: #032016; border: none; font-weight: 800; border-radius: 10px;
+      cursor: pointer; box-shadow: 0 4px 14px rgba(52, 211, 153, 0.3);
+    }
     .btn-ghost {
       background: rgba(15, 31, 66, 0.65);
-      color: #e2e8f0;
-      border: 1px solid var(--border);
-      font-weight: 600;
-      border-radius: 10px;
-      cursor: pointer;
+      color: #e2e8f0; border: 1px solid var(--border);
+      font-weight: 600; border-radius: 10px; cursor: pointer;
     }
     .btn-ghost:hover { border-color: var(--border-strong); }
 
     .view { display: none; flex: 1; }
     .view.active { display: flex; flex-direction: column; }
 
-    /* MATCH LAYOUT */
+    /* MATCH LAYOUT (kept as approved) */
     .match-shell {
-      width: 100%;
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 6px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 6px;
+      width: 100%; max-width: 1040px; margin: 0 auto; padding: 6px;
+      flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
     }
     @media (min-width: 640px) { .match-shell { padding: 14px; gap: 10px; } }
 
     .match-header {
-      border-radius: 14px;
-      padding: 7px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
+      border-radius: 14px; padding: 7px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
     .player-pill { display: flex; align-items: center; gap: 8px; }
     .dot-online {
       width: 8px; height: 8px; border-radius: 999px;
-      background: #34d399; box-shadow: 0 0 8px #34d399;
+      background: var(--mint); box-shadow: 0 0 8px var(--mint);
     }
     .turn-badge {
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
+      padding: 4px 13px; border-radius: 999px; font-size: 11px; font-weight: 800;
       letter-spacing: 0.04em;
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(129,140,248,0.22));
+      color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.55);
     }
     .seq-medals { display: flex; gap: 4px; }
     .seq-medal {
-      width: 18px; height: 8px; border-radius: 999px;
-      background: rgba(148, 163, 184, 0.2);
-      transition: all 0.2s;
+      width: 18px; height: 7px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2); transition: all 0.2s;
     }
-    .seq-medal.lit {
-      background: var(--accent);
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
-    }
+    .seq-medal.lit-coral { background: var(--coral); box-shadow: 0 0 10px rgba(251, 113, 133, 0.85); }
+    .seq-medal.lit-sky { background: var(--sky); box-shadow: 0 0 10px rgba(56, 189, 248, 0.85); }
 
     .table-center {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     }
     @media (min-width: 960px) { .table-center { flex-direction: row; gap: 14px; } }
 
-    /* 10x10 Board */
     .board-frame {
-      width: 100%;
-      max-width: 650px;
-      aspect-ratio: 1 / 1;
-      border-radius: 14px;
-      padding: 4px;
+      width: 100%; max-width: 650px; aspect-ratio: 1 / 1; border-radius: 14px; padding: 4px;
     }
     @media (min-width: 640px) { .board-frame { padding: 10px; border-radius: 18px; } }
 
     .board-grid {
-      width: 100%;
-      height: 100%;
-      display: grid;
-      grid-template-columns: repeat(10, 1fr);
-      grid-template-rows: repeat(10, 1fr);
-      gap: 2px;
-      padding: 3px;
-      border-radius: 10px;
-      background: rgba(5, 11, 24, 0.72);
+      width: 100%; height: 100%; display: grid;
+      grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr);
+      gap: 2px; padding: 3px; border-radius: 10px; background: rgba(5, 10, 24, 0.74);
     }
     @media (min-width: 640px) { .board-grid { gap: 5px; padding: 6px; } }
 
     .b-cell {
-      position: relative;
-      border: none;
-      border-radius: 5px;
-      background: var(--card-bg);
+      position: relative; border: none; border-radius: 5px; background: var(--card-bg);
       box-shadow: 0 1px 3px rgba(2, 6, 23, 0.25);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      overflow: hidden;
-      transition: transform 0.12s, box-shadow 0.15s;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; overflow: hidden;
     }
     .b-cell.free {
-      background: linear-gradient(145deg, #0f2952, #091733);
-      border: 1px solid rgba(56, 189, 248, 0.4);
-      color: #7dd3fc;
-      cursor: default;
+      background: linear-gradient(145deg, #172a5c, #0b1533);
+      border: 1px solid rgba(129, 140, 248, 0.5); color: #c7d2fe; cursor: default;
     }
     .b-cell.last-move {
-      box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.85);
-      z-index: 5;
+      box-shadow: 0 0 0 2px var(--sky), 0 0 12px rgba(56, 189, 248, 0.85); z-index: 5;
     }
     .b-cell .corner-idx {
-      position: absolute;
-      top: 1px;
-      left: 2px;
-      display: flex;
-      align-items: center;
-      gap: 1px;
-      font-size: 8px;
-      font-weight: 800;
-      line-height: 1;
-      background: rgba(248, 250, 252, 0.92);
-      border-radius: 3px;
-      padding: 1px 2px;
+      position: absolute; top: 1px; left: 2px;
+      display: flex; align-items: center; gap: 1px;
+      font-size: 8px; font-weight: 800; line-height: 1;
+      background: rgba(248, 250, 252, 0.92); border-radius: 3px; padding: 1px 2px;
     }
     @media (min-width: 640px) { .b-cell .corner-idx { font-size: 10px; top: 2px; left: 3px; } }
-    .b-cell .center-suit {
-      font-size: 13px;
-      line-height: 1;
-      margin-top: 6px;
-      opacity: 0.78;
-    }
+    .b-cell .center-suit { font-size: 13px; line-height: 1; margin-top: 6px; opacity: 0.78; }
     @media (min-width: 640px) { .b-cell .center-suit { font-size: 18px; } }
     .red { color: var(--suit-red); }
     .black { color: var(--suit-dark); }
@@ -246,135 +184,136 @@
       50% { transform: scale(1.38); opacity: 0.6; }
     }
     .last-dot {
-      position: absolute;
-      top: 2px; right: 2px;
-      width: 6px; height: 6px;
-      border-radius: 999px;
-      background: #38bdf8;
-      border: 1px solid #fff;
-      box-shadow: 0 0 8px #38bdf8;
-      animation: lastPulse 1.8s ease-in-out infinite;
-      z-index: 15;
+      position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 999px;
+      background: var(--sky); border: 1px solid #fff; box-shadow: 0 0 8px var(--sky);
+      animation: lastPulse 1.8s ease-in-out infinite; z-index: 15;
     }
 
-    /* Modern Minimalist Chips (Sky Cyan vs Vibrant Coral, 56% bottom-right) */
     .chip {
-      position: absolute;
-      bottom: 2px;
-      right: 2px;
-      width: 56%;
-      height: 56%;
-      border-radius: 999px;
-      border: 2px solid rgba(255, 255, 255, 0.92);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 3px 8px rgba(2, 6, 23, 0.45);
-      pointer-events: none;
-      z-index: 10;
+      position: absolute; bottom: 2px; right: 2px; width: 56%; height: 56%;
+      border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.92);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 8px rgba(2, 6, 23, 0.45); pointer-events: none; z-index: 10;
     }
     .chip.blue { background: linear-gradient(145deg, #38bdf8, #0284c7); }
     .chip.coral { background: linear-gradient(145deg, #fb7185, #e11d48); }
-    .chip.locked {
-      box-shadow: 0 0 0 2px #fde047, 0 0 12px rgba(253, 224, 71, 0.85);
-    }
-    .chip-inner {
-      color: #fff;
-      font-size: 8px;
-      font-weight: 800;
-      line-height: 1;
-    }
+    .chip.locked { box-shadow: 0 0 0 2px var(--amber), 0 0 12px rgba(251, 191, 36, 0.85); }
+    .chip-inner { color: #fff; font-size: 8px; font-weight: 800; line-height: 1; }
     @media (min-width: 640px) { .chip-inner { font-size: 10px; } }
 
-    /* Deck Tray */
     .deck-tray {
-      width: 100%;
-      max-width: 650px;
-      border-radius: 12px;
-      padding: 5px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      width: 100%; max-width: 650px; border-radius: 12px; padding: 5px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     @media (min-width: 960px) {
       .deck-tray { width: 144px; flex-direction: column; padding: 16px 12px; text-align: center; }
     }
     .card-back {
       width: 30px; height: 40px; border-radius: 7px;
-      background: linear-gradient(145deg, #1e3a8a, #0f172a);
-      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: linear-gradient(145deg, #312e81, #0f172a);
+      border: 1px solid rgba(129, 140, 248, 0.55);
       display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 700; color: #7dd3fc;
+      font-size: 11px; font-weight: 700; color: #c7d2fe;
     }
 
-    /* Hand Dock */
-    .hand-dock {
-      border-radius: 14px;
-      padding: 8px 6px;
-    }
+    .hand-dock { border-radius: 14px; padding: 8px 6px; }
     @media (min-width: 640px) { .hand-dock { padding: 10px 14px; } }
-
-    .hand-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-      margin-top: 6px;
-    }
+    .hand-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 6px; }
     @media (min-width: 640px) { .hand-grid { display: flex; justify-content: center; gap: 10px; } }
 
     .h-card {
-      height: 74px;
-      width: 100%;
-      max-width: 66px;
-      border: none;
-      border-radius: 9px;
-      background: var(--card-bg);
-      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
-      padding: 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      cursor: pointer;
-      transition: transform 0.14s, box-shadow 0.14s;
+      height: 74px; width: 100%; max-width: 66px; border: none; border-radius: 9px;
+      background: var(--card-bg); box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
+      padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      cursor: pointer; transition: transform 0.14s, box-shadow 0.14s;
     }
     @media (min-width: 640px) { .h-card { height: 96px; width: 66px; border-radius: 12px; padding: 6px; } }
     .h-card.selected {
       transform: translateY(-8px);
-      box-shadow: 0 0 0 2px var(--accent), 0 12px 24px rgba(56, 189, 248, 0.38);
+      box-shadow: 0 0 0 2px var(--sky), 0 12px 24px rgba(56, 189, 248, 0.38);
     }
-    .h-card-top {
-      width: 100%; display: flex; justify-content: space-between;
-      font-size: 11px; font-weight: 800; line-height: 1;
-    }
+    .h-card-top { width: 100%; display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; line-height: 1; }
     .h-card-mid { font-size: 20px; line-height: 1; }
-    .h-card-tag {
-      width: 100%; text-align: center; font-size: 8px; font-weight: 700;
-      border-radius: 4px; padding: 2px; text-transform: uppercase;
+    .h-card-tag { width: 100%; text-align: center; font-size: 8px; font-weight: 700; border-radius: 4px; padding: 2px; text-transform: uppercase; }
+
+    /* REDESIGNED LOBBY / SALON */
+    .lobby-wrap { width: 100%; max-width: 980px; margin: 0 auto; padding: 16px; }
+    .avatar-badge {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--sky), var(--indigo-deep));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px; color: #fff;
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
+    }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+    @media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-card {
+      border-radius: 16px; padding: 14px 16px; position: relative; overflow: hidden;
+    }
+    .stat-accent-bar {
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .lobby-cols { display: grid; gap: 16px; }
+    @media (min-width: 768px) { .lobby-cols { grid-template-columns: 1.15fr 0.85fr; } }
+
+    .friend-avatar {
+      width: 36px; height: 36px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px; color: #fff;
     }
 
-    /* Lobby & Login */
-    .lobby-wrap { width: 100%; max-width: 960px; margin: 0 auto; padding: 14px; }
-    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
-    @media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
-    .lobby-cols { display: grid; gap: 14px; }
-    @media (min-width: 768px) { .lobby-cols { grid-template-columns: 1fr 1fr; } }
+    /* REDESIGNED LOGIN / ACCESO */
+    .auth-shell {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; position: relative; overflow: hidden;
+    }
+    .auth-cards-fan {
+      display: flex; gap: 10px; margin-bottom: -18px; z-index: 1;
+    }
+    .auth-mini-card {
+      width: 54px; height: 74px; border-radius: 10px; background: var(--card-bg);
+      box-shadow: 0 10px 25px rgba(2, 6, 23, 0.55);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 18px;
+    }
+    .auth-card {
+      width: 100%; max-width: 410px; border-radius: 22px; padding: 30px 26px 26px;
+      position: relative; z-index: 2;
+    }
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+      background: rgba(5, 10, 24, 0.7); padding: 4px; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .auth-tab {
+      padding: 8px; border-radius: 9px; border: none; font-size: 12px; font-weight: 700;
+      cursor: pointer; background: transparent; color: var(--muted);
+    }
+    .auth-tab.active {
+      background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(129,140,248,0.25));
+      color: #fff; border: 1px solid rgba(56, 189, 248, 0.4);
+    }
+    .auth-input {
+      width: 100%; padding: 11px 13px; border-radius: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(5, 10, 24, 0.78); color: #fff; font-size: 14px;
+      margin-bottom: 12px; outline: none;
+    }
+    .auth-input:focus { border-color: var(--sky); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15); }
 
     .toast {
       position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      background: rgba(13, 27, 56, 0.95); border: 1px solid var(--accent);
+      background: rgba(14, 26, 56, 0.96); border: 1px solid var(--sky);
       color: #e0f2fe; padding: 8px 16px; border-radius: 999px;
       font-size: 12px; font-weight: 600; z-index: 80;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-      display: none;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6); display: none;
     }
   </style>
 </head>
 <body>
   <div class="preview-bar">
-    <span class="font-display" style="color: #7dd3fc; font-weight: 700; letter-spacing: 0.08em;">
-      SEQUIX · MINIMALIST BLUE
+    <span class="font-display" style="background: linear-gradient(90deg, #38bdf8, #a5b4fc); -webkit-background-clip: text; color: transparent; font-weight: 700; letter-spacing: 0.08em;">
+      SEQUIX · PROPUESTA PALETA COMPLETA
     </span>
     <div class="preview-tabs">
       <button class="preview-tab active" onclick="switchView('match', this)">Mesa 10x10</button>
@@ -383,7 +322,7 @@
     </div>
   </div>
 
-  <!-- VIEW 1: MATCH -->
+  <!-- VIEW 1: MATCH (board layout preserved) -->
   <section id="view-match" class="view active">
     <div class="match-shell">
       <header class="glass-panel match-header">
@@ -391,10 +330,10 @@
           <span class="dot-online"></span>
           <div>
             <div style="font-size: 13px; font-weight: 700;">Amigo_1v1</div>
-            <div style="font-size: 10px; color: var(--muted);">7 cartas · Coral ◆</div>
+            <div style="font-size: 10px; color: var(--coral);">7 cartas · Coral ◆</div>
           </div>
           <div class="seq-medals">
-            <span class="seq-medal lit"></span>
+            <span class="seq-medal lit-coral"></span>
             <span class="seq-medal"></span>
           </div>
         </div>
@@ -421,10 +360,10 @@
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <div class="card-back" style="background: var(--card-bg); color: var(--suit-red); border-color: var(--accent);" id="last-card-preview">7♥</div>
+            <div class="card-back" style="background: var(--card-bg); color: var(--suit-red); border-color: var(--sky);" id="last-card-preview">7♥</div>
             <div style="text-align:left;">
               <div style="font-size: 9px; text-transform: uppercase; color: var(--muted);">Última</div>
-              <div style="font-size: 11px; font-weight: 700; color: #7dd3fc;" id="last-card-label">7♥</div>
+              <div style="font-size: 11px; font-weight: 700; color: var(--sky);" id="last-card-label">7♥</div>
             </div>
           </div>
         </aside>
@@ -433,14 +372,14 @@
       <section class="glass-panel hand-dock">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px;">
           <div style="display:flex; align-items:center; gap:6px;">
-            <span style="font-weight:700;">Tu mano (Azul ●)</span>
+            <span style="font-weight:700; color: #bae6fd;">Tu mano (Azul ●)</span>
             <div class="seq-medals">
-              <span class="seq-medal"></span>
+              <span class="seq-medal lit-sky"></span>
               <span class="seq-medal"></span>
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <span id="hand-hint" style="color: #7dd3fc; font-weight:600;">Selecciona una carta</span>
+            <span id="hand-hint" style="color: var(--sky); font-weight:600;">Selecciona una carta</span>
             <button id="reorder-btn" class="btn-ghost" style="padding: 3px 9px; font-size: 10px;" onclick="toggleReorder()">Ordenar mano</button>
           </div>
         </div>
@@ -449,86 +388,170 @@
     </div>
   </section>
 
-  <!-- VIEW 2: LOBBY -->
+  <!-- VIEW 2: REDESIGNED LOBBY / SALON -->
   <section id="view-lobby" class="view">
     <div class="lobby-wrap">
-      <header class="glass-panel match-header" style="padding: 12px 18px; margin-bottom: 14px;">
-        <div>
-          <div class="font-display" style="font-size: 22px; font-weight: 700; color: #fff; letter-spacing: 0.1em;">
-            SEQUIX
+      <!-- Player Profile Header -->
+      <header class="glass-panel match-header" style="padding: 14px 18px; margin-bottom: 14px; border-radius: 18px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="avatar-badge">R</div>
+          <div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="font-display" style="font-size: 20px; font-weight: 700; letter-spacing: 0.08em;">SEQUIX</span>
+              <span style="background: rgba(251,191,36,0.16); color: var(--amber); border: 1px solid rgba(251,191,36,0.35); padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700;">
+                🔥 Racha 3
+              </span>
+            </div>
+            <div style="font-size: 12px; color: var(--muted);">Bienvenido, <strong style="color:#fff;">Rosario</strong></div>
           </div>
-          <div style="font-size: 11px; color: var(--muted);">Jugador: <strong style="color:#7dd3fc;">Rosario</strong></div>
         </div>
-        <div style="display:flex; gap:8px;">
-          <button class="btn-ghost" style="padding: 7px 12px; font-size: 11px;">Historial W/L</button>
-          <button class="btn-ghost" style="padding: 7px 12px; font-size: 11px;">Salir</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-ghost" style="padding: 7px 12px; font-size: 11px;">Reglas</button>
+          <button class="btn-ghost" style="padding: 7px 12px; font-size: 11px; color: var(--indigo); border-color: rgba(129,140,248,0.35);">Crónica W/L</button>
+          <button class="btn-ghost" style="padding: 7px 12px; font-size: 11px; color: var(--coral); border-color: rgba(251,113,133,0.3);">Salir</button>
         </div>
       </header>
 
-      <div class="glass-panel" style="border-color: rgba(56,189,248,0.5); padding: 14px; border-radius: 14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
-        <div>
-          <div class="font-display" style="color:#7dd3fc; font-size:13px; font-weight:700;">DESAFÍO 1v1</div>
-          <div style="font-size:13px;"><strong>Amigo_1v1</strong> te invitó a una partida.</div>
+      <!-- Incoming Challenge Banner (Mint + Sky) -->
+      <div class="glass-panel" style="border-color: rgba(52,211,153,0.55); background: linear-gradient(120deg, rgba(6,78,59,0.55), rgba(14,26,56,0.85)); padding: 15px 18px; border-radius: 16px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div class="friend-avatar" style="background: linear-gradient(135deg, var(--coral), var(--amber-deep));">A</div>
+          <div>
+            <div style="color: var(--mint); font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.08em;">Desafío 1v1 en vivo</div>
+            <div style="font-size:14px;"><strong>Amigo_1v1</strong> te reta a una partida ahora.</div>
+          </div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn-primary" style="padding: 8px 14px; font-size:12px;" onclick="switchView('match', document.querySelector('.preview-tab'))">Aceptar</button>
-          <button class="btn-ghost" style="padding: 8px 12px; font-size:12px;">Rechazar</button>
+          <button class="btn-mint" style="padding: 9px 16px; font-size:12px;" onclick="switchView('match', document.querySelector('.preview-tab'))">Aceptar Duelo</button>
+          <button class="btn-ghost" style="padding: 9px 13px; font-size:12px;">Rechazar</button>
         </div>
       </div>
 
+      <!-- Color-coded Stat Cards -->
       <div class="stats-grid">
-        <div class="glass-panel" style="padding:14px; border-radius:14px; text-align:center;">
-          <div style="font-size:10px; text-transform:uppercase; color:var(--muted);">Partidas</div>
-          <div class="font-display" style="font-size:24px; font-weight:700;">24</div>
+        <div class="glass-panel stat-card">
+          <div class="stat-accent-bar" style="background: linear-gradient(90deg, var(--indigo), var(--sky));"></div>
+          <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--indigo); font-weight:700;">Duelos</div>
+          <div class="font-display" style="font-size:26px; font-weight:700; margin-top:4px;">24</div>
         </div>
-        <div class="glass-panel" style="padding:14px; border-radius:14px; text-align:center;">
-          <div style="font-size:10px; text-transform:uppercase; color:#7dd3fc;">Victorias</div>
-          <div class="font-display" style="font-size:24px; font-weight:700; color:#38bdf8;">15</div>
+        <div class="glass-panel stat-card">
+          <div class="stat-accent-bar" style="background: var(--mint);"></div>
+          <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--mint); font-weight:700;">Victorias</div>
+          <div class="font-display" style="font-size:26px; font-weight:700; color:var(--mint); margin-top:4px;">15</div>
         </div>
-        <div class="glass-panel" style="padding:14px; border-radius:14px; text-align:center;">
-          <div style="font-size:10px; text-transform:uppercase; color:#fda4af;">Derrotas</div>
-          <div class="font-display" style="font-size:24px; font-weight:700; color:#fb7185;">9</div>
+        <div class="glass-panel stat-card">
+          <div class="stat-accent-bar" style="background: var(--coral);"></div>
+          <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--coral); font-weight:700;">Derrotas</div>
+          <div class="font-display" style="font-size:26px; font-weight:700; color:var(--coral); margin-top:4px;">9</div>
         </div>
-        <div class="glass-panel" style="padding:14px; border-radius:14px; text-align:center;">
-          <div style="font-size:10px; text-transform:uppercase; color:var(--muted);">Win Rate</div>
-          <div class="font-display" style="font-size:24px; font-weight:700; color:#e2e8f0;">63%</div>
+        <div class="glass-panel stat-card">
+          <div class="stat-accent-bar" style="background: linear-gradient(90deg, var(--amber), var(--sky));"></div>
+          <div style="font-size:10px; text-transform:uppercase; letter-spacing:0.08em; color:var(--amber); font-weight:700;">Win Rate</div>
+          <div class="font-display" style="font-size:26px; font-weight:700; color:#fff; margin-top:4px;">63%</div>
+          <div style="height:4px; border-radius:999px; background:rgba(255,255,255,0.1); margin-top:6px; overflow:hidden;">
+            <div style="width:63%; height:100%; background: linear-gradient(90deg, var(--mint), var(--sky));"></div>
+          </div>
         </div>
       </div>
 
       <div class="lobby-cols">
-        <div class="glass-panel" style="padding:18px; border-radius:16px;">
-          <h2 class="font-display" style="font-size:15px; color:#7dd3fc; margin-bottom:12px;">Amigos</h2>
-          <div class="inner-tile" style="padding:10px 12px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span class="dot-online"></span>
-              <div>
-                <div style="font-weight:700; font-size:14px;">Amigo_1v1</div>
-                <div style="font-size:11px; color:var(--muted);">En línea</div>
+        <!-- Friends Panel -->
+        <div class="glass-panel" style="padding:18px; border-radius:18px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h2 class="font-display" style="font-size:16px; color:#fff;">Amigos en la Mesa</h2>
+            <span style="font-size:11px; color:var(--mint); font-weight:600;">1 en línea</span>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="inner-tile" style="padding:11px 13px; border-radius:13px; display:flex; justify-content:space-between; align-items:center;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div class="friend-avatar" style="background: linear-gradient(135deg, var(--mint), var(--sky-deep));">A</div>
+                <div>
+                  <div style="font-weight:700; font-size:14px;">Amigo_1v1</div>
+                  <div style="font-size:11px; color:var(--mint); display:flex; align-items:center; gap:5px;">
+                    <span class="dot-online" style="width:6px; height:6px;"></span> Listo para duelo
+                  </div>
+                </div>
               </div>
+              <button class="btn-primary" style="padding: 7px 13px; font-size:11px;" onclick="showToast('Invitación enviada')">Jugar 1v1</button>
             </div>
-            <button class="btn-primary" style="padding: 6px 12px; font-size:11px;" onclick="showToast('Invitación enviada')">Jugar 1v1</button>
+
+            <div class="inner-tile" style="padding:11px 13px; border-radius:13px; display:flex; justify-content:space-between; align-items:center; opacity:0.75;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div class="friend-avatar" style="background: #334155;">M</div>
+                <div>
+                  <div style="font-weight:700; font-size:14px;">Mariana_99</div>
+                  <div style="font-size:11px; color:var(--amber);">En partida</div>
+                </div>
+              </div>
+              <span style="font-size:11px; color:var(--amber); border:1px solid rgba(251,191,36,0.3); padding:4px 9px; border-radius:8px;">Ocupado</span>
+            </div>
+          </div>
+
+          <!-- Sent Requests -->
+          <div style="margin-top:16px; padding-top:12px; border-top:1px solid rgba(148,163,184,0.14);">
+            <div style="font-size:10px; font-weight:700; text-transform:uppercase; color:var(--amber); letter-spacing:0.08em; margin-bottom:8px;">
+              Solicitudes Enviadas
+            </div>
+            <div class="inner-tile" style="padding:9px 12px; border-radius:11px; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:13px;">Carlos_Pro <span style="background:rgba(251,191,36,0.18); color:var(--amber); padding:2px 7px; border-radius:999px; font-size:10px; margin-left:6px;">Pendiente</span></span>
+              <button style="background:none; border:none; color:var(--coral); font-size:11px; font-weight:600; cursor:pointer;">Cancelar</button>
+            </div>
           </div>
         </div>
-        <div class="glass-panel" style="padding:18px; border-radius:16px;">
-          <h2 class="font-display" style="font-size:15px; color:#7dd3fc; margin-bottom:12px;">Buscar Jugador</h2>
-          <div style="display:flex; gap:8px;">
-            <input type="text" placeholder="Nombre de usuario..." style="flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:#050b18; color:#fff;" />
-            <button class="btn-ghost" style="padding:0 14px; font-size:12px;">Buscar</button>
+
+        <!-- Search & Invite Panel -->
+        <div class="glass-panel" style="padding:18px; border-radius:18px;">
+          <h2 class="font-display" style="font-size:16px; color:#fff; margin-bottom:12px;">Buscar Jugadores</h2>
+          <div style="display:flex; gap:8px; margin-bottom:14px;">
+            <input type="text" placeholder="Nombre de usuario..." class="auth-input" style="margin-bottom:0;" />
+            <button class="btn-primary" style="padding:0 16px; font-size:12px;">Buscar</button>
+          </div>
+          <div class="inner-tile" style="padding:11px 13px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div class="friend-avatar" style="background: linear-gradient(135deg, var(--indigo), var(--coral)); width:32px; height:32px; font-size:12px;">L</div>
+              <span style="font-size:13px; font-weight:600;">Luis_Dev</span>
+            </div>
+            <button class="btn-mint" style="padding:6px 11px; font-size:11px;" onclick="showToast('Solicitud enviada')">+ Agregar</button>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- VIEW 3: LOGIN -->
+  <!-- VIEW 3: REDESIGNED LOGIN / ACCESO -->
   <section id="view-login" class="view">
-    <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px;">
-      <div class="glass-panel" style="width:100%; max-width:380px; border-radius:18px; padding:28px; text-align:center;">
-        <div class="font-display" style="font-size:32px; font-weight:700; color:#fff; letter-spacing:0.12em;">SEQUIX</div>
-        <p style="font-size:13px; color:var(--muted); margin: 8px 0 20px;">Minimalist Tabletop · 1v1</p>
-        <input type="text" placeholder="Usuario o correo" style="width:100%; margin-bottom:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#050b18; color:#fff;" />
-        <input type="password" placeholder="Contraseña" style="width:100%; margin-bottom:16px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#050b18; color:#fff;" />
-        <button class="btn-primary" style="width:100%; padding:12px; font-size:13px;" onclick="switchView('lobby', document.querySelectorAll('.preview-tab')[1])">Entrar</button>
+    <div class="auth-shell">
+      <div class="auth-cards-fan">
+        <div class="auth-mini-card black" style="transform: rotate(-12deg) translateY(6px);">A♠</div>
+        <div class="auth-mini-card red" style="transform: translateY(-4px); border: 2px solid var(--sky);">J♦</div>
+        <div class="auth-mini-card red" style="transform: rotate(12deg) translateY(6px);">K♥</div>
+      </div>
+
+      <div class="glass-panel auth-card">
+        <div style="text-align:center; margin-bottom:18px;">
+          <div class="font-display" style="font-size:34px; font-weight:700; letter-spacing:0.12em; background: linear-gradient(90deg, #ffffff, #7dd3fc, #a5b4fc); -webkit-background-clip:text; color:transparent;">
+            SEQUIX
+          </div>
+          <p style="font-size:13px; color:var(--muted); margin-top:4px;">Estrategia en tiempo real · 1v1</p>
+        </div>
+
+        <div class="auth-tabs">
+          <button class="auth-tab active">Iniciar Sesión</button>
+          <button class="auth-tab" onclick="showToast('Vista Registro')">Crear Cuenta</button>
+        </div>
+
+        <input type="text" placeholder="Usuario o correo" class="auth-input" />
+        <input type="password" placeholder="Contraseña" class="auth-input" />
+        <button class="btn-primary" style="width:100%; padding:13px; font-size:14px; margin-top:4px;" onclick="switchView('lobby', document.querySelectorAll('.preview-tab')[1])">
+          Entrar al Salón →
+        </button>
+
+        <div style="display:flex; justify-content:center; gap:14px; margin-top:18px; font-size:11px; color:var(--muted);">
+          <span style="color:var(--mint);">● 100% Open Source</span>
+          <span style="color:var(--sky);">● Tiempo Real</span>
+          <span style="color:var(--indigo);">● Anti-Cheat</span>
+        </div>
       </div>
     </div>
   </section>
@@ -612,7 +635,7 @@
         const btn = document.createElement("button");
         btn.className = "h-card" + (isSel ? " selected" : "");
         let tag = `<span class="h-card-tag ${cls}" style="text-align:right;opacity:0.65;">${f.rank}</span>`;
-        if (code === "JD" || code === "JC") tag = `<span class="h-card-tag" style="background:#0284c7;color:#fff;">Comodín</span>`;
+        if (code === "JD" || code === "JC") tag = `<span class="h-card-tag" style="background:linear-gradient(135deg,#38bdf8,#4f46e5);color:#fff;">Comodín</span>`;
         if (code === "JS" || code === "JH") tag = `<span class="h-card-tag" style="background:#e11d48;color:#fff;">Quitar</span>`;
         btn.innerHTML = `
           <div class="h-card-top ${cls}"><span>${f.rank}</span><span>${f.sym}</span></div>
