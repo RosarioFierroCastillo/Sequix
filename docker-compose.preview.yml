@@ -1,0 +1,9 @@
+services:
+  preview:
+    image: nginx:alpine
+    container_name: sequix-preview
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    volumes:
+      - ./preview:/usr/share/nginx/html:ro
