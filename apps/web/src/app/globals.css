@@ -4,62 +4,50 @@
 
 @layer base {
   body {
-    background-color: #061b14;
-    color: #f8f5ec;
+    background-color: #050a18;
+    color: #f8fafc;
     font-family: var(--font-sans), system-ui, sans-serif;
   }
 }
 
-.tabletop-felt {
-  background-color: #0b2e22;
+.minimal-blue-bg {
+  background-color: #050a18;
   background-image:
-    radial-gradient(circle at 50% 35%, rgba(26, 98, 72, 0.72) 0%, rgba(11, 46, 34, 0.92) 55%, rgba(5, 22, 16, 1) 100%),
-    repeating-linear-gradient(
-      45deg,
-      rgba(255, 255, 255, 0.012) 0px,
-      rgba(255, 255, 255, 0.012) 1px,
-      transparent 1px,
-      transparent 3px
-    );
+    radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 85% 18%, rgba(129, 140, 248, 0.2) 0%, transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+    linear-gradient(180deg, #091530 0%, #050a18 100%);
 }
 
-.wood-panel {
-  background: linear-gradient(165deg, #2b1c11 0%, #1a110a 100%);
-  border: 1px solid rgba(212, 175, 55, 0.35);
-  box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(243, 217, 125, 0.16);
+.glass-panel {
+  background: rgba(14, 26, 56, 0.78);
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.58);
 }
 
-.felt-inset {
-  background: radial-gradient(circle at 50% 0%, rgba(20, 74, 55, 0.85), rgba(8, 34, 25, 0.95));
-  border: 1px solid rgba(212, 175, 55, 0.22);
-  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.45);
+.inner-tile {
+  background: rgba(7, 15, 34, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.14);
 }
 
 .card-ivory {
-  background: linear-gradient(155deg, #ffffff 0%, #fdfbf7 65%, #f3ece0 100%);
-  box-shadow:
-    0 3px 8px rgba(0, 0, 0, 0.35),
-    inset 0 0 0 1px rgba(180, 160, 125, 0.35);
+  background: #f8fafc;
+  box-shadow: 0 2px 6px rgba(2, 6, 23, 0.3);
 }
 
 .card-back-pattern {
-  background-color: #162e4d;
-  background-image:
-    radial-gradient(circle at center, rgba(212, 175, 55, 0.24) 1px, transparent 1px),
-    linear-gradient(135deg, rgba(212, 175, 55, 0.09) 25%, transparent 25%, transparent 50%, rgba(212, 175, 55, 0.09) 50%, rgba(212, 175, 55, 0.09) 75%, transparent 75%);
-  background-size: 10px 10px, 14px 14px;
-  border: 1.5px solid rgba(212, 175, 55, 0.6);
+  background: linear-gradient(145deg, #312e81, #0f172a);
+  border: 1px solid rgba(129, 140, 248, 0.55);
 }
 
 @keyframes targetPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 2px #f3d97d, 0 0 12px rgba(243, 217, 125, 0.65);
+    box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.65);
   }
   50% {
-    box-shadow: 0 0 0 3px #f3d97d, 0 0 20px rgba(243, 217, 125, 0.95);
+    box-shadow: 0 0 0 3px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.95);
   }
 }
 

@@ -4,51 +4,46 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="wood-panel w-full max-w-lg rounded-2xl p-6 text-amber-50">
-        <div className="mb-4 flex items-center justify-between border-b border-gold/25 pb-3">
-          <h2 className="font-display text-xl font-bold tracking-wider text-gold-bright">
-            Cómo Jugar Sequix (1v1)
-          </h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+      <div className="glass-panel w-full max-w-md rounded-2xl p-6 text-slate-200">
+        <div className="mb-4 flex items-center justify-between border-b border-sky-300/15 pb-3">
+          <h2 className="font-display text-lg font-bold text-white">Reglas rápidas</h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-gold/30 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-gold/15"
+            className="rounded-lg border border-sky-300/20 bg-navy-deep px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-sky-400/50"
           >
             Cerrar
           </button>
         </div>
 
-        <ul className="space-y-3 text-sm text-amber-100/90 leading-relaxed">
-          <li>
-            <strong className="text-gold-bright">Objetivo:</strong> Sé el primero en completar{" "}
-            <strong>2 secuencias de 5 fichas</strong> en línea (horizontal, vertical o diagonal).
-          </li>
-          <li>
-            <strong className="text-gold-bright">Esquinas FREE (★):</strong> Las 4 esquinas cuentan
-            como ficha propia para ambos jugadores. Con 4 fichas tuyas + 1 esquina completas una
-            secuencia.
-          </li>
-          <li>
-            <strong className="text-gold-bright">Regla de Secuencia Compartida:</strong> Tu segunda
-            secuencia puede compartir <strong>máximo 1 ficha</strong> con la primera (alargar una
-            fila de 5 a 6 no cuenta como 2 secuencias).
-          </li>
-          <li>
-            <strong className="text-emerald-300">Jack de 2 Ojos (J♦, J♣):</strong> Es un{" "}
-            <strong>Comodín</strong>; coloca tu ficha en cualquier casilla libre del tablero.
-          </li>
-          <li>
-            <strong className="text-rose-300">Jack de 1 Ojo (J♠, J♥):</strong> Remueve{" "}
-            <strong>1 ficha del rival</strong>, excepto si esa ficha ya pertenece a una secuencia
-            completada (★).
-          </li>
-          <li>
-            <strong className="text-amber-300">Carta Muerta (Dead Card):</strong> Si ambas copias de
-            una carta están ocupadas, puedes descartarla al inicio de tu turno, robar otra y seguir
-            jugando tu turno.
-          </li>
-        </ul>
+        <div className="space-y-3 text-sm leading-relaxed text-slate-300">
+          <p>
+            <strong className="text-white">¿Cómo se gana?</strong> Forma{" "}
+            <strong>2 líneas de 5 fichas</strong> seguidas (horizontal, vertical o diagonal).
+          </p>
+          <p>
+            <strong className="text-sky-300">Las 4 esquinas (FREE):</strong> Cuentan para ambos
+            jugadores. Si pones 4 fichas pegadas a una esquina, ya completaste una línea.
+          </p>
+          <p>
+            <strong className="text-amber-300">Compartir fichas:</strong> Tu segunda línea puede
+            cruzar y compartir máximo 1 ficha con la primera. Alargar una fila de 5 a 6 no cuenta
+            como dos.
+          </p>
+          <p>
+            <strong className="text-emerald-300">J de 2 ojos (♦ / ♣):</strong> Es comodín. Pon tu
+            ficha donde quieras (que esté libre).
+          </p>
+          <p>
+            <strong className="text-rose-300">J de 1 ojo (♠ / ♥):</strong> Quita una ficha del otro
+            jugador, pero no puedes quitar fichas que ya pertenezcan a una línea de 5 terminada.
+          </p>
+          <p>
+            <strong className="text-white">Carta muerta:</strong> Si las dos casillas de una carta
+            ya están ocupadas, descártala en tu turno, agarras otra y sigues jugando normal.
+          </p>
+        </div>
       </div>
     </div>
   );

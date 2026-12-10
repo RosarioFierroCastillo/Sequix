@@ -48,3 +48,9 @@ Leyenda: `[ ]` Pendiente | `[/]` En Progreso | `[x]` Completado
 - [x] **E6-03** (`role-ux-designer`, `role-frontend`): Agrandar tablero (`660px` max / edge-to-edge en móvil) y forzar las 7 cartas de la mano en 1 sola fila (`grid-cols-7`), compatible con texto grande en iPhone.
 - [x] **E6-04** (`role-ux-designer`, `role-frontend`): Deshabilitar pistas visuales del tablero por defecto (`BOARD_HINTS_ENABLED = false`) manteniendo intacta la lógica para reactivarla.
 - [x] **E6-05** (`role-ux-designer`, `role-frontend`): Modo de edición `"Ordenar mano"` para intercambiar el orden de las cartas en mano.
+
+
+## Épica 7: Rediseño Minimalist Blue & Partidas Retomables (`feat/blue-redesign-active-matches`)
+- [x] **E7-01** (`role-dba`, `role-backend`): Añadir `state_json` en `matches` (migración `0001_modern_lifeguard.sql`), endpoint `GET /matches/active`, límite máximo de 5 partidas activas (eliminando las más viejas) y restauración automática al retomar.
+- [x] **E7-02** (`role-ui-designer`, `role-ux-designer`, `role-frontend`): Aplicar rediseño Minimalist Blue aprobado en `apps/web` (`Space Grotesk` + `Plus Jakarta Sans`, paleta Azul Nocturno + Cielo + Índigo + Menta + Coral + Ámbar, Inicio con pestañas, Historial, Acceso limpio y reglas escritas de forma natural).
+- [x] **E7-03** (`role-ux-designer`, `role-frontend`): Permitir cerrar el modal de victoria/derrota para inspeccionar el tablero final bloqueado en modo solo lectura.

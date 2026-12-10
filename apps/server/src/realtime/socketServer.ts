@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Server as HttpServer } from "node:http";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Server, type Socket } from "socket.io";
 import { z } from "zod";
 import { matches, matchMoves, matchPlayers, userStats, type Database } from "@sequence/db";
@@ -19,6 +19,8 @@ import {
 } from "@sequence/shared-types";
 import { verifySessionToken } from "../auth/jwt.js";
 import { env } from "../config.js";
+
+const MAX_ACTIVE_MATCHES_PER_USER = 5;
 
 interface PendingInvite {
   inviteId: string;
@@ -59,7 +61,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
   const userSockets = new Map<string, Set<string>>();
   // matchId -> ActiveRoom
   const activeRooms = new Map<string, ActiveRoom>();
-  // userId -> active matchId
+  // userId -> most recent active matchId
   const userActiveMatch = new Map<string, string>();
   // inviteId -> PendingInvite
   const pendingInvites = new Map<string, PendingInvite>();
@@ -94,6 +96,60 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
     }
   }
 
+  async function loadRoomFromDb(matchId: string): Promise<ActiveRoom | null> {
+    const existing = activeRooms.get(matchId);
+    if (existing) return existing;
+
+    const [row] = await db
+      .select({
+        id: matches.id,
+        status: matches.status,
+        stateJson: matches.stateJson,
+      })
+      .from(matches)
+      .where(eq(matches.id, matchId))
+      .limit(1);
+
+    if (!row || !row.stateJson) return null;
+
+    const restoredState = row.stateJson as InternalGameState;
+    for (const p of restoredState.players) {
+      p.connected = isUserOnline(p.userId);
+    }
+
+    const room: ActiveRoom = {
+      state: restoredState,
+      moveCount: 0,
+      rematchVotes: new Set(),
+    };
+    activeRooms.set(matchId, room);
+    return room;
+  }
+
+  async function pruneOldActiveMatchesForUser(
+    tx: Parameters<Parameters<Database["transaction"]>[0]>[0],
+    userId: string
+  ) {
+    const participations = await tx
+      .select({
+        matchId: matches.id,
+        startedAt: matches.startedAt,
+      })
+      .from(matchPlayers)
+      .innerJoin(matches, eq(matchPlayers.matchId, matches.id))
+      .where(and(eq(matchPlayers.userId, userId), eq(matches.status, "active")))
+      .orderBy(asc(matches.startedAt));
+
+    const excess = participations.length - (MAX_ACTIVE_MATCHES_PER_USER - 1);
+    if (excess > 0) {
+      const toDeleteIds = participations.slice(0, excess).map((r) => r.matchId);
+      await tx.delete(matches).where(inArray(matches.id, toDeleteIds));
+      for (const oldId of toDeleteIds) {
+        activeRooms.delete(oldId);
+      }
+    }
+  }
+
   async function persistFinishedMatch(room: ActiveRoom) {
     const { state } = room;
     const winnerPlayer =
@@ -108,6 +164,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
           status: state.status,
           winnerUserId: winnerPlayer?.userId ?? null,
           finishReason: state.finishReason,
+          stateJson: state,
           endedAt: new Date(),
         })
         .where(eq(matches.id, state.matchId));
@@ -188,10 +245,15 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
     });
 
     await db.transaction(async (tx) => {
+      // Enforce max 5 unfinished matches per player (delete oldest if >= 5)
+      await pruneOldActiveMatchesForUser(tx, playerA.userId);
+      await pruneOldActiveMatchesForUser(tx, playerB.userId);
+
       await tx.insert(matches).values({
         id: matchId,
         mode: "1v1",
         status: "active",
+        stateJson: state,
       });
       for (const p of state.players) {
         await tx.insert(matchPlayers).values({
@@ -260,8 +322,8 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
       if (!parsed.success) return;
       const { toUserId } = parsed.data;
 
-      if (toUserId === userId || !isUserOnline(toUserId) || isUserInGame(toUserId)) {
-        socket.emit("invite:error", { message: "El jugador no está disponible en este momento." });
+      if (toUserId === userId || !isUserOnline(toUserId)) {
+        socket.emit("invite:error", { message: "El jugador no está en línea en este momento." });
         return;
       }
 
@@ -307,22 +369,33 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
       }
     });
 
-    socket.on("match:join", (rawPayload: unknown) => {
+    socket.on("match:join", async (rawPayload: unknown) => {
       const parsed = z.object({ matchId: z.string().uuid() }).safeParse(rawPayload);
       if (!parsed.success) return;
-      const room = activeRooms.get(parsed.data.matchId);
-      if (!room) {
-        socket.emit("match:error", {
-          code: "MATCH_NOT_FOUND",
-          message: "Esta partida ya finalizó o no está activa en memoria.",
-        });
-        return;
-      }
-      const player = room.state.players.find((p) => p.userId === userId);
-      if (!player) return;
 
-      player.connected = true;
-      socket.emit("match:state", sanitizeStateForPlayer(room.state, userId));
+      try {
+        const room = await loadRoomFromDb(parsed.data.matchId);
+        if (!room) {
+          socket.emit("match:error", {
+            code: "MATCH_NOT_FOUND",
+            message: "Esta partida ya no existe o fue eliminada.",
+          });
+          return;
+        }
+        const player = room.state.players.find((p) => p.userId === userId);
+        if (!player) return;
+
+        player.connected = true;
+        if (room.state.status === "active") {
+          userActiveMatch.set(userId, room.state.matchId);
+        }
+        broadcastGameState(room);
+      } catch {
+        socket.emit("match:error", {
+          code: "SERVER_ERROR",
+          message: "No se pudo cargar la partida.",
+        });
+      }
     });
 
     socket.on("match:play_card", async (rawPayload: unknown) => {
@@ -332,7 +405,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
         return;
       }
       const { matchId, card, row, col } = parsed.data;
-      const room = activeRooms.get(matchId);
+      const room = await loadRoomFromDb(matchId);
       if (!room) return;
 
       try {
@@ -340,14 +413,20 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
         room.state = nextState;
         room.moveCount += 1;
 
-        await db.insert(matchMoves).values({
-          matchId,
-          moveNumber: room.moveCount,
-          playerId: userId,
-          actionType: nextState.lastMove?.action ?? "play",
-          cardCode: card,
-          targetRow: row,
-          targetCol: col,
+        await db.transaction(async (tx) => {
+          await tx.insert(matchMoves).values({
+            matchId,
+            moveNumber: room.moveCount,
+            playerId: userId,
+            actionType: nextState.lastMove?.action ?? "play",
+            cardCode: card,
+            targetRow: row,
+            targetCol: col,
+          });
+          await tx
+            .update(matches)
+            .set({ stateJson: nextState })
+            .where(eq(matches.id, matchId));
         });
 
         broadcastGameState(room);
@@ -355,7 +434,9 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
         if (nextState.status === "finished") {
           await persistFinishedMatch(room);
           for (const p of nextState.players) {
-            userActiveMatch.delete(p.userId);
+            if (userActiveMatch.get(p.userId) === matchId) {
+              userActiveMatch.delete(p.userId);
+            }
           }
         }
       } catch (err) {
@@ -377,7 +458,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
         return;
       }
       const { matchId, card } = parsed.data;
-      const room = activeRooms.get(matchId);
+      const room = await loadRoomFromDb(matchId);
       if (!room) return;
 
       try {
@@ -385,12 +466,18 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
         room.state = nextState;
         room.moveCount += 1;
 
-        await db.insert(matchMoves).values({
-          matchId,
-          moveNumber: room.moveCount,
-          playerId: userId,
-          actionType: "dead_discard",
-          cardCode: card,
+        await db.transaction(async (tx) => {
+          await tx.insert(matchMoves).values({
+            matchId,
+            moveNumber: room.moveCount,
+            playerId: userId,
+            actionType: "dead_discard",
+            cardCode: card,
+          });
+          await tx
+            .update(matches)
+            .set({ stateJson: nextState })
+            .where(eq(matches.id, matchId));
         });
 
         broadcastGameState(room);
@@ -409,7 +496,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
     socket.on("match:forfeit", async (rawPayload: unknown) => {
       const parsed = z.object({ matchId: z.string().uuid() }).safeParse(rawPayload);
       if (!parsed.success) return;
-      const room = activeRooms.get(parsed.data.matchId);
+      const room = await loadRoomFromDb(parsed.data.matchId);
       if (!room || room.state.status !== "active") return;
 
       const forfeiter = room.state.players.find((p) => p.userId === userId);
@@ -424,7 +511,9 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
         broadcastGameState(room);
         await persistFinishedMatch(room);
         for (const p of room.state.players) {
-          userActiveMatch.delete(p.userId);
+          if (userActiveMatch.get(p.userId) === parsed.data.matchId) {
+            userActiveMatch.delete(p.userId);
+          }
         }
       } catch {
         socket.emit("match:error", {
@@ -437,7 +526,7 @@ export function createRealtimeServer(httpServer: HttpServer, db: Database) {
     socket.on("match:rematch", async (rawPayload: unknown) => {
       const parsed = z.object({ matchId: z.string().uuid() }).safeParse(rawPayload);
       if (!parsed.success) return;
-      const room = activeRooms.get(parsed.data.matchId);
+      const room = await loadRoomFromDb(parsed.data.matchId);
       if (!room || room.state.status !== "finished") return;
 
       room.rematchVotes.add(userId);

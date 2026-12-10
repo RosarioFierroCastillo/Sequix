@@ -35,6 +35,16 @@ interface FriendsResponse {
   }>;
 }
 
+interface ActiveMatchSummary {
+  id: string;
+  mode: string;
+  startedAt: string;
+  opponent: { userId: string; username: string; avatarColor: string } | null;
+  isMyTurn: boolean;
+  mySequences: number;
+  opponentSequences: number;
+}
+
 interface IncomingInvite {
   inviteId: string;
   fromUserId: string;
@@ -45,6 +55,8 @@ export default function LobbyPage() {
   const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [friendsData, setFriendsData] = useState<FriendsResponse | null>(null);
+  const [activeMatches, setActiveMatches] = useState<ActiveMatchSummary[]>([]);
+  const [activeTab, setActiveTab] = useState<"friends" | "requests" | "search">("friends");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Array<{ id: string; username: string }>>([]);
   const [searching, setSearching] = useState(false);
@@ -58,10 +70,14 @@ export default function LobbyPage() {
   const loadLobby = useCallback(async () => {
     try {
       setLoadError(null);
-      const me = await apiFetch<{ user: UserProfile }>("/auth/me");
+      const [me, fr, activeRes] = await Promise.all([
+        apiFetch<{ user: UserProfile }>("/auth/me"),
+        apiFetch<FriendsResponse>("/friends"),
+        apiFetch<{ matches: ActiveMatchSummary[] }>("/matches/active"),
+      ]);
       setUser(me.user);
-      const fr = await apiFetch<FriendsResponse>("/friends");
       setFriendsData(fr);
+      setActiveMatches(activeRes.matches);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         router.push("/login");
@@ -88,15 +104,12 @@ export default function LobbyPage() {
       router.push(`/match/${matchId}`);
     };
     const onInviteDeclined = ({ byUsername }: { byUsername: string }) => {
-      setStatusMsg({ text: `${byUsername} rechazó el duelo.`, tone: "info" });
+      setStatusMsg({ text: `${byUsername} rechazó la invitación.`, tone: "info" });
     };
     const onInviteError = ({ message }: { message: string }) => {
       setStatusMsg({ text: message, tone: "error" });
     };
-    const onFriendsUpdated = () => {
-      loadLobby();
-    };
-    const onPresenceChanged = () => {
+    const onRefresh = () => {
       loadLobby();
     };
 
@@ -104,8 +117,8 @@ export default function LobbyPage() {
     socket.on("match:started", onMatchStarted);
     socket.on("invite:declined", onInviteDeclined);
     socket.on("invite:error", onInviteError);
-    socket.on("friends:updated", onFriendsUpdated);
-    socket.on("presence:changed", onPresenceChanged);
+    socket.on("friends:updated", onRefresh);
+    socket.on("presence:changed", onRefresh);
 
     const interval = setInterval(loadLobby, 15000);
 
@@ -115,8 +128,8 @@ export default function LobbyPage() {
       socket.off("match:started", onMatchStarted);
       socket.off("invite:declined", onInviteDeclined);
       socket.off("invite:error", onInviteError);
-      socket.off("friends:updated", onFriendsUpdated);
-      socket.off("presence:changed", onPresenceChanged);
+      socket.off("friends:updated", onRefresh);
+      socket.off("presence:changed", onRefresh);
     };
   }, [user, router, loadLobby]);
 
@@ -165,7 +178,7 @@ export default function LobbyPage() {
         method: "POST",
         body: JSON.stringify({ addresseeId }),
       });
-      setStatusMsg({ text: "Solicitud de amistad enviada.", tone: "info" });
+      setStatusMsg({ text: "Solicitud enviada.", tone: "info" });
       setSearchResults([]);
       setSearchQuery("");
       await loadLobby();
@@ -184,7 +197,7 @@ export default function LobbyPage() {
   async function acceptFriend(friendshipId: string) {
     try {
       await apiFetch(`/friends/${friendshipId}/accept`, { method: "POST" });
-      setStatusMsg({ text: "¡Nuevo rival agregado a tu lista de amigos!", tone: "info" });
+      setStatusMsg({ text: "Amigo agregado.", tone: "info" });
       await loadLobby();
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -215,7 +228,7 @@ export default function LobbyPage() {
   }
 
   function inviteToMatch(toUserId: string) {
-    setStatusMsg({ text: "Invitación enviada. Esperando respuesta en la mesa...", tone: "info" });
+    setStatusMsg({ text: "Invitación enviada. Esperando respuesta...", tone: "info" });
     getSocket().emit("invite:send", { toUserId });
   }
 
@@ -237,20 +250,20 @@ export default function LobbyPage() {
   if (loadError && !user) {
     return (
       <main className="flex min-h-screen items-center justify-center p-4">
-        <div className="wood-panel max-w-md rounded-2xl p-6 text-center">
+        <div className="glass-panel max-w-md rounded-2xl p-6 text-center">
           <SequixLogo size="md" />
-          <p className="mt-4 text-sm text-rose-200">{loadError}</p>
+          <p className="mt-4 text-sm text-rose-300">{loadError}</p>
           <div className="mt-5 flex justify-center gap-3">
             <button
               type="button"
               onClick={loadLobby}
-              className="rounded-xl bg-gradient-to-b from-gold-bright to-gold px-4 py-2 text-xs font-bold uppercase tracking-wider text-wood-dark"
+              className="rounded-xl bg-gradient-to-r from-sky-400 to-indigo-600 px-4 py-2 text-xs font-bold text-white"
             >
               Reintentar
             </button>
             <Link
               href="/login"
-              className="rounded-xl border border-gold/30 px-4 py-2 text-xs font-semibold text-amber-100 hover:bg-gold/10"
+              className="rounded-xl border border-sky-300/25 px-4 py-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50"
             >
               Ir a Login
             </Link>
@@ -262,110 +275,98 @@ export default function LobbyPage() {
 
   if (!user) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-3 text-amber-200/80">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-3 text-slate-400">
         <SequixLogo size="md" />
-        <p className="text-sm">Preparando el salón de juego...</p>
+        <p className="text-sm">Cargando...</p>
       </main>
     );
   }
 
   const winRate =
     user.gamesPlayed > 0 ? Math.round((user.gamesWon / user.gamesPlayed) * 100) : 0;
+  const totalRequests =
+    (friendsData?.incomingRequests.length ?? 0) + (friendsData?.outgoingRequests.length ?? 0);
 
   return (
-    <main className="mx-auto max-w-5xl p-4 md:p-8">
-      {/* Top Bar */}
-      <header className="wood-panel mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
-        <div className="flex items-center gap-4">
-          <SequixLogo size="md" />
-          <div className="hidden h-8 w-px bg-gold/25 sm:block" />
-          <div className="hidden sm:block">
-            <p className="text-[11px] uppercase tracking-widest text-amber-200/60">Jugador</p>
-            <p className="font-semibold text-gold-bright">{user.username}</p>
+    <main className="mx-auto max-w-4xl p-4 md:p-7">
+      {/* Compact Header */}
+      <header className="glass-panel mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 font-bold text-white shadow-md">
+            {user.username.slice(0, 1).toUpperCase()}
+          </div>
+          <div className="flex items-center gap-2">
+            <SequixLogo size="sm" />
+            <span className="text-sm text-slate-400">· {user.username}</span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setRulesOpen(true)}
-            className="rounded-xl border border-gold/35 bg-felt-deep/80 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-amber-100 transition hover:bg-gold/15"
+            className="rounded-xl border border-sky-300/20 bg-navy-deep/70 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-sky-400/50"
           >
             Reglas
           </button>
           <Link
             href="/history"
-            className="rounded-xl border border-gold/35 bg-felt-deep/80 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-gold-bright transition hover:bg-gold/15"
+            className="rounded-xl border border-indigo-400/30 bg-navy-deep/70 px-3 py-1.5 text-xs font-semibold text-indigo-300 transition hover:border-indigo-400/60"
           >
-            Crónica W/L
+            Historial
           </Link>
           <button
             type="button"
             onClick={handleLogout}
-            className="rounded-xl border border-rose-400/35 bg-rose-950/40 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-rose-200 transition hover:bg-rose-900/50"
+            className="rounded-xl border border-rose-400/30 bg-navy-deep/70 px-3 py-1.5 text-xs font-semibold text-rose-300 transition hover:border-rose-400/60"
           >
             Salir
           </button>
         </div>
       </header>
 
-      {/* Active Match Rejoin Banner */}
-      {user.activeMatchId && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-gold-bright/70 bg-gradient-to-r from-amber-900/50 via-wood-mid to-amber-900/50 p-4 shadow-lg">
-          <div>
-            <p className="font-display text-sm font-bold uppercase tracking-wider text-gold-bright">
-              Partida en Curso
-            </p>
-            <p className="text-xs text-amber-100/80">
-              Tienes un duelo activo esperándote en la mesa.
-            </p>
-          </div>
-          <Link
-            href={`/match/${user.activeMatchId}`}
-            className="rounded-xl bg-gradient-to-b from-gold-bright to-gold px-5 py-2 font-display text-xs font-extrabold uppercase tracking-widest text-wood-dark shadow hover:brightness-105"
-          >
-            Volver a la Mesa →
-          </Link>
+      {/* Single Sleek Stats Strip */}
+      <section className="glass-panel mb-4 flex flex-wrap items-center justify-around gap-3 rounded-2xl px-4 py-3">
+        <div className="text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            Partidas
+          </p>
+          <p className="font-display text-lg font-bold text-white">{user.gamesPlayed}</p>
         </div>
-      )}
-
-      {/* Incoming Duel Invite */}
-      {incomingInvite && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-emerald-400/70 bg-emerald-950/75 p-4 shadow-xl">
-          <div>
-            <p className="font-display text-sm font-bold uppercase tracking-wider text-emerald-300">
-              ¡Desafío 1v1 en la Mesa!
-            </p>
-            <p className="text-sm text-amber-50">
-              <strong>{incomingInvite.fromUsername}</strong> te está retando a una partida de
-              Sequix.
-            </p>
-          </div>
-          <div className="flex gap-2.5">
-            <button
-              type="button"
-              onClick={() => respondInvite(true)}
-              className="rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 px-5 py-2 text-xs font-extrabold uppercase tracking-wider text-white shadow hover:brightness-105"
-            >
-              Aceptar Duelo
-            </button>
-            <button
-              type="button"
-              onClick={() => respondInvite(false)}
-              className="rounded-xl border border-amber-200/25 bg-wood-dark px-4 py-2 text-xs font-semibold text-amber-100 hover:bg-wood-mid"
-            >
-              Rechazar
-            </button>
-          </div>
+        <div className="h-6 w-px bg-slate-400/15" />
+        <div className="text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
+            Ganadas
+          </p>
+          <p className="font-display text-lg font-bold text-emerald-400">{user.gamesWon}</p>
         </div>
-      )}
+        <div className="h-6 w-px bg-slate-400/15" />
+        <div className="text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-400">
+            Perdidas
+          </p>
+          <p className="font-display text-lg font-bold text-rose-400">{user.gamesLost}</p>
+        </div>
+        <div className="h-6 w-px bg-slate-400/15" />
+        <div className="text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-sky-400">
+            Efectividad
+          </p>
+          <p className="font-display text-lg font-bold text-sky-400">
+            {winRate}%{" "}
+            {user.currentStreak > 1 && (
+              <span className="ml-1 text-xs text-amber-400">🔥{user.currentStreak}</span>
+            )}
+          </p>
+        </div>
+      </section>
 
       {(statusMsg || loadError) && (
         <div
-          className={`mb-5 flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm ${
+          className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-2.5 text-sm ${
             statusMsg?.tone === "error" || loadError
               ? "border-rose-400/45 bg-rose-950/60 text-rose-200"
-              : "border-gold/40 bg-wood-dark/80 text-amber-100"
+              : "border-sky-400/35 bg-navy-mid/80 text-sky-100"
           }`}
         >
           <span>{loadError ?? statusMsg?.text}</span>
@@ -382,231 +383,316 @@ export default function LobbyPage() {
         </div>
       )}
 
-      {/* Player Medallions / Stats */}
-      <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="wood-panel rounded-2xl p-4 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-amber-200/65">
-            Duelos
-          </p>
-          <p className="mt-1 font-display text-2xl font-bold text-amber-50">{user.gamesPlayed}</p>
-        </div>
-        <div className="wood-panel rounded-2xl p-4 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-emerald-300/80">
-            Victorias
-          </p>
-          <p className="mt-1 font-display text-2xl font-bold text-emerald-300">{user.gamesWon}</p>
-        </div>
-        <div className="wood-panel rounded-2xl p-4 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-rose-300/80">
-            Derrotas
-          </p>
-          <p className="mt-1 font-display text-2xl font-bold text-rose-300">{user.gamesLost}</p>
-        </div>
-        <div className="wood-panel rounded-2xl p-4 text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-gold-bright/80">
-            Efectividad
-          </p>
-          <p className="mt-1 font-display text-2xl font-bold text-gold-bright">
-            {winRate}%{" "}
-            {user.currentStreak > 1 && (
-              <span className="ml-1 text-xs text-amber-300">🔥{user.currentStreak}</span>
-            )}
-          </p>
-        </div>
-      </section>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Friends & Requests */}
-        <section className="wood-panel rounded-2xl p-6">
-          <div className="mb-4 flex items-center justify-between border-b border-gold/20 pb-3">
-            <h2 className="font-display text-lg font-bold tracking-wide text-gold-bright">
-              Mesa de Amigos
-            </h2>
+      {/* 2-Zone Focus: Tabbed Social Hub + Invitations/Active Matches */}
+      <div className="grid items-start gap-4 md:grid-cols-[1.2fr_0.8fr]">
+        {/* Left: Unified Tabbed Social Hub */}
+        <section className="glass-panel rounded-2xl p-4 sm:p-5">
+          <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl border border-sky-300/15 bg-navy-deep/75 p-1">
             <button
               type="button"
-              onClick={loadLobby}
-              className="rounded-lg border border-gold/25 px-2.5 py-1 text-xs text-amber-200/80 hover:bg-gold/10"
+              onClick={() => setActiveTab("friends")}
+              className={`rounded-lg py-2 text-xs font-bold transition ${
+                activeTab === "friends"
+                  ? "border border-sky-400/40 bg-gradient-to-r from-sky-400/20 to-indigo-400/25 text-white"
+                  : "text-slate-400 hover:text-white"
+              }`}
             >
-              Actualizar
+              Amigos ({friendsData?.friends.length ?? 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("requests")}
+              className={`rounded-lg py-2 text-xs font-bold transition ${
+                activeTab === "requests"
+                  ? "border border-sky-400/40 bg-gradient-to-r from-sky-400/20 to-indigo-400/25 text-white"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Solicitudes ({totalRequests})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("search")}
+              className={`rounded-lg py-2 text-xs font-bold transition ${
+                activeTab === "search"
+                  ? "border border-sky-400/40 bg-gradient-to-r from-sky-400/20 to-indigo-400/25 text-white"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Buscar
             </button>
           </div>
 
-          {!friendsData || friendsData.friends.length === 0 ? (
-            <div className="felt-inset rounded-xl p-4 text-sm text-amber-100/75">
-              Aún no tienes amigos en tu mesa. Busca el usuario de tu amigo a la derecha para
-              enviarle solicitud.
+          {activeTab === "friends" && (
+            <div className="space-y-2.5">
+              {!friendsData || friendsData.friends.length === 0 ? (
+                <div className="inner-tile rounded-xl p-4 text-sm text-slate-400">
+                  Aún no tienes amigos agregados. Usa la pestaña <strong>Buscar</strong> para
+                  encontrar a tu amigo.
+                </div>
+              ) : (
+                friendsData.friends.map((f) => (
+                  <div
+                    key={f.friendshipId}
+                    className="inner-tile flex items-center justify-between gap-2 rounded-xl px-3.5 py-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl text-sm font-bold text-white ${
+                          f.presence === "online"
+                            ? "bg-gradient-to-br from-emerald-400 to-sky-600"
+                            : "bg-slate-700"
+                        }`}
+                      >
+                        {f.user.username.slice(0, 1).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-white">{f.user.username}</p>
+                        <p
+                          className={`flex items-center gap-1.5 text-[11px] ${
+                            f.presence === "online" ? "text-emerald-400" : "text-slate-400"
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-1.5 w-1.5 rounded-full ${
+                              f.presence === "online"
+                                ? "bg-emerald-400 shadow-[0_0_6px_#34d399]"
+                                : "bg-slate-500"
+                            }`}
+                          />
+                          {f.presence === "online" ? "En línea" : "Desconectado"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={f.presence !== "online"}
+                        onClick={() => inviteToMatch(f.user.id)}
+                        className="rounded-xl bg-gradient-to-r from-sky-400 to-indigo-600 px-3.5 py-1.5 text-xs font-bold text-white shadow transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        Invitar
+                      </button>
+                      <button
+                        type="button"
+                        title="Eliminar amigo"
+                        onClick={() => removeFriend(f.friendshipId)}
+                        className="rounded-lg border border-slate-700 px-2 py-1.5 text-xs text-slate-400 hover:border-rose-400/50 hover:text-rose-300"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
-          ) : (
-            <ul className="space-y-2.5">
-              {friendsData.friends.map((f) => (
-                <li
-                  key={f.friendshipId}
-                  className="felt-inset flex items-center justify-between gap-2 rounded-xl px-3.5 py-3"
+          )}
+
+          {activeTab === "requests" && (
+            <div className="space-y-4">
+              {friendsData && friendsData.incomingRequests.length > 0 && (
+                <div>
+                  <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                    Recibidas
+                  </p>
+                  <div className="space-y-2">
+                    {friendsData.incomingRequests.map((req) => (
+                      <div
+                        key={req.friendshipId}
+                        className="inner-tile flex items-center justify-between rounded-xl px-3.5 py-2.5"
+                      >
+                        <span className="text-sm font-medium text-white">{req.from.username}</span>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => acceptFriend(req.friendshipId)}
+                            className="rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+                          >
+                            Aceptar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeFriend(req.friendshipId)}
+                            className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:text-rose-300"
+                          >
+                            Rechazar
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {friendsData && friendsData.outgoingRequests.length > 0 && (
+                <div>
+                  <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                    Enviadas
+                  </p>
+                  <div className="space-y-2">
+                    {friendsData.outgoingRequests.map((req) => (
+                      <div
+                        key={req.friendshipId}
+                        className="inner-tile flex items-center justify-between rounded-xl px-3.5 py-2.5"
+                      >
+                        <span className="text-sm text-white">
+                          {req.to.username}{" "}
+                          <span className="ml-1.5 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                            Pendiente
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeFriend(req.friendshipId)}
+                          className="text-xs font-semibold text-rose-400 hover:underline"
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {totalRequests === 0 && (
+                <div className="inner-tile rounded-xl p-4 text-sm text-slate-400">
+                  No tienes solicitudes pendientes.
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === "search" && (
+            <div className="space-y-3">
+              <form onSubmit={handleSearch} className="flex gap-2">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Nombre de jugador..."
+                  className="flex-1 rounded-xl border border-slate-400/20 bg-navy-deep/80 px-3.5 py-2 text-sm text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={searching}
+                  className="rounded-xl bg-gradient-to-r from-sky-400 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow disabled:opacity-50"
                 >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`h-3 w-3 rounded-full ring-2 ring-black/40 ${
-                        f.presence === "online"
-                          ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
-                          : f.presence === "in-game"
-                            ? "bg-amber-400"
-                            : "bg-stone-500"
-                      }`}
-                    />
-                    <div>
-                      <p className="font-semibold text-amber-50">{f.user.username}</p>
-                      <p className="text-[11px] text-amber-200/65">
-                        {f.presence === "online"
-                          ? "Listo para jugar"
-                          : f.presence === "in-game"
-                            ? "En partida"
-                            : "Desconectado"}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={f.presence !== "online"}
-                      onClick={() => inviteToMatch(f.user.id)}
-                      className="rounded-lg bg-gradient-to-b from-gold-bright to-gold px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-wood-dark shadow transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-35"
-                    >
-                      Jugar 1v1
-                    </button>
-                    <button
-                      type="button"
-                      title="Eliminar amigo"
-                      onClick={() => removeFriend(f.friendshipId)}
-                      className="rounded-lg border border-gold/20 px-2 py-1.5 text-xs text-amber-200/60 hover:border-rose-400/50 hover:text-rose-300"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+                  {searching ? "..." : "Buscar"}
+                </button>
+              </form>
 
-          {/* Incoming Friend Requests */}
-          {friendsData && friendsData.incomingRequests.length > 0 && (
-            <div className="mt-5 border-t border-gold/20 pt-4">
-              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-widest text-emerald-300">
-                Solicitudes Recibidas
-              </h3>
-              <ul className="space-y-2">
-                {friendsData.incomingRequests.map((req) => (
-                  <li
-                    key={req.friendshipId}
-                    className="felt-inset flex items-center justify-between rounded-xl px-3.5 py-2.5"
-                  >
-                    <span className="text-sm font-medium text-amber-50">{req.from.username}</span>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => acceptFriend(req.friendshipId)}
-                        className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-500"
-                      >
-                        Aceptar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeFriend(req.friendshipId)}
-                        className="rounded-lg border border-gold/20 px-2.5 py-1 text-xs text-amber-200/80 hover:bg-rose-950/60"
-                      >
-                        Rechazar
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Outgoing Friend Requests */}
-          {friendsData && friendsData.outgoingRequests.length > 0 && (
-            <div className="mt-5 border-t border-gold/20 pt-4">
-              <h3 className="mb-2.5 text-xs font-bold uppercase tracking-widest text-amber-200/70">
-                Solicitudes Enviadas
-              </h3>
-              <ul className="space-y-2">
-                {friendsData.outgoingRequests.map((req) => (
-                  <li
-                    key={req.friendshipId}
-                    className="felt-inset flex items-center justify-between rounded-xl px-3.5 py-2"
-                  >
-                    <div>
-                      <span className="text-sm text-amber-50">{req.to.username}</span>
-                      <span className="ml-2 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
-                        Pendiente
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeFriend(req.friendshipId)}
-                      className="text-xs text-amber-200/70 hover:text-rose-300"
-                    >
-                      Cancelar
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-
-        {/* Search Players */}
-        <section className="wood-panel rounded-2xl p-6">
-          <h2 className="mb-4 border-b border-gold/20 pb-3 font-display text-lg font-bold tracking-wide text-gold-bright">
-            Invitar Jugador
-          </h2>
-          <form onSubmit={handleSearch} className="mb-4 flex gap-2">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar por nombre de jugador..."
-              className="flex-1 rounded-xl border border-gold/30 bg-felt-deep/90 px-3.5 py-2 text-sm text-amber-50 placeholder-amber-200/35 focus:border-gold-bright focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={searching}
-              className="rounded-xl border border-gold/40 bg-wood-warm px-4 py-2 text-xs font-bold uppercase tracking-wider text-gold-bright transition hover:bg-gold/15 disabled:opacity-50"
-            >
-              {searching ? "..." : "Buscar"}
-            </button>
-          </form>
-
-          {searchResults.length > 0 && (
-            <ul className="space-y-2">
               {searchResults.map((u) => {
                 const rel = knownRelations.get(u.id);
                 return (
-                  <li
+                  <div
                     key={u.id}
-                    className="felt-inset flex items-center justify-between rounded-xl px-3.5 py-2.5"
+                    className="inner-tile flex items-center justify-between rounded-xl px-3.5 py-2.5"
                   >
-                    <span className="text-sm font-medium text-amber-50">{u.username}</span>
+                    <span className="text-sm font-medium text-white">{u.username}</span>
                     {rel === "friend" ? (
-                      <span className="text-xs font-semibold text-emerald-300">Ya es amigo</span>
+                      <span className="text-xs font-semibold text-emerald-400">Ya es amigo</span>
                     ) : rel === "outgoing" ? (
                       <span className="text-xs text-amber-300">Solicitud enviada</span>
                     ) : rel === "incoming" ? (
-                      <span className="text-xs text-emerald-200">Te envió solicitud</span>
+                      <span className="text-xs text-sky-300">Te envió solicitud</span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => sendFriendRequest(u.id)}
-                        className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white shadow hover:bg-emerald-500"
+                        className="rounded-lg bg-emerald-500 px-3 py-1 text-xs font-bold text-slate-950 hover:bg-emerald-400"
                       >
                         + Agregar
                       </button>
                     )}
-                  </li>
+                  </div>
                 );
               })}
-            </ul>
+            </div>
           )}
         </section>
+
+        {/* Right Column: Live Invite + Active Unfinished Matches (max 5) */}
+        <div className="space-y-4">
+          {incomingInvite && (
+            <section className="glass-panel rounded-2xl border-emerald-400/50 bg-gradient-to-br from-emerald-950/60 to-navy-mid/90 p-5 text-center">
+              <div className="mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-rose-400 to-amber-600 text-lg font-bold text-white shadow">
+                {incomingInvite.fromUsername.slice(0, 1).toUpperCase()}
+              </div>
+              <p className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">
+                Invitación a jugar
+              </p>
+              <p className="mt-1 text-base font-bold text-white">{incomingInvite.fromUsername}</p>
+              <p className="mb-4 mt-1 text-xs text-slate-300">
+                Quiere echar una partida contigo ahora.
+              </p>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => respondInvite(true)}
+                  className="w-full rounded-xl bg-gradient-to-r from-emerald-400 to-emerald-600 py-2.5 text-xs font-extrabold text-slate-950 shadow"
+                >
+                  Aceptar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => respondInvite(false)}
+                  className="w-full rounded-xl border border-slate-600/50 py-2 text-xs font-semibold text-slate-300 hover:text-white"
+                >
+                  Rechazar
+                </button>
+              </div>
+            </section>
+          )}
+
+          {/* Active Unfinished Matches (Max 5) */}
+          <section className="glass-panel rounded-2xl p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-display text-sm font-bold text-white">
+                Partidas en curso ({activeMatches.length}/5)
+              </h2>
+              <button
+                type="button"
+                onClick={loadLobby}
+                className="text-[11px] text-slate-400 hover:text-sky-300"
+              >
+                Actualizar
+              </button>
+            </div>
+
+            {activeMatches.length === 0 ? (
+              <div className="inner-tile rounded-xl p-4 text-xs text-slate-400">
+                No tienes partidas sin terminar. Invita a un amigo en línea para empezar una nueva.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {activeMatches.map((m) => (
+                  <div
+                    key={m.id}
+                    className="inner-tile flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-white">
+                        vs {m.opponent?.username ?? "Oponente"}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-slate-400">
+                        <span className={m.isMyTurn ? "font-semibold text-sky-400" : ""}>
+                          {m.isMyTurn ? "Tu turno" : "Turno del rival"}
+                        </span>{" "}
+                        · {m.mySequences}-{m.opponentSequences}
+                      </p>
+                    </div>
+                    <Link
+                      href={`/match/${m.id}`}
+                      className="shrink-0 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-600 px-3 py-1.5 text-xs font-bold text-white shadow hover:brightness-105"
+                    >
+                      Retomar
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
 
       <RulesModal open={rulesOpen} onClose={() => setRulesOpen(false)} />

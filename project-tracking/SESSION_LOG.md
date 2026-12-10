@@ -85,3 +85,10 @@
   - Añadida animación sutil `.last-move-dot` (`1.8s` pulse) en el punto azul de la última carta tirada.
   - Añadida vibración táctil (`navigator.vibrate([40, 35, 55])` con validación segura para iOS/desktop) al cambiar el turno del rival hacia ti.
   - Verificado `npm run build` (5/5), `npm run typecheck` (8/8) y `npm run test` (13/13).
+
+## Sesión #4 — 2026-12-10 (Rama `feat/blue-redesign-active-matches`)
+- **Logros:**
+  - Aplicado el rediseño **Minimalist Blue** (aprobado en la maqueta) a todo `apps/web`: `login`, `register`, `page.tsx` (Inicio con pestañas *Amigos | Solicitudes | Buscar* + barra única de estadísticas), `history`, `match/[id]`, `PlayingCard`, `PokerChip`, `SequixLogo` y `RulesModal` con lenguaje natural.
+  - Implementada persistencia de estado `state_json` en `matches` (`0001_modern_lifeguard.sql`), `GET /matches/active`, poda automática de partidas activas más viejas al pasar de 5, y restauración desde BD al retomar.
+  - Añadida opción de cerrar el modal de fin de partida (`✕` / `Ver tablero final`) manteniendo el tablero bloqueado en solo lectura.
+  - Verificado `npm run build` (5/5), `npm run typecheck` (8/8) y `npm run test` (13/13).

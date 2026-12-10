@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -54,6 +55,7 @@ export const matches = pgTable(
     status: varchar("status", { length: 16 }).notNull().default("active"), // active | finished | abandoned
     winnerUserId: uuid("winner_user_id").references(() => users.id, { onDelete: "set null" }),
     finishReason: varchar("finish_reason", { length: 24 }), // sequences | forfeit | disconnect | draw
+    stateJson: jsonb("state_json"),
     startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
     endedAt: timestamp("ended_at", { withTimezone: true }),
   },

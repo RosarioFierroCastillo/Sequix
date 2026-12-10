@@ -1,28 +1,28 @@
 import type { Metadata } from "next";
-import { Cinzel, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
-const cinzel = Cinzel({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["600", "700", "800"],
+  weight: ["600", "700"],
   variable: "--font-display",
 });
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-sans",
 });
 
 export const metadata: Metadata = {
-  title: "Sequix — Juego de Mesa Online",
-  description: "Juega Sequence en tiempo real sobre una mesa de salón táctil con tus amigos",
+  title: "Sequix — Juega Sequence Online",
+  description: "Juega Sequence online con tus amigos en tiempo real",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${cinzel.variable} ${plusJakarta.variable}`}>
-      <body className="tabletop-felt min-h-screen text-amber-50 antialiased selection:bg-gold/30 selection:text-gold-bright">
+    <html lang="es" className={`${spaceGrotesk.variable} ${plusJakarta.variable}`}>
+      <body className="minimal-blue-bg min-h-screen text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
         {children}
       </body>
     </html>

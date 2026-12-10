@@ -2,14 +2,14 @@
 
 > **Instrucción para el Orquestador:** Lee este archivo y `NEXT_STEPS.md` al inicio de cada sesión para retomar el control exacto.
 
-- **Fase Actual:** Fase 1 (MVP) — **Épica 6 (Mejoras de Mesa y Móvil) integrada en `main`**
-- **Estado General:** 🟢 `main` actualizado y estable (tablero ampliado, fichas legibles, mano en 1 fila, última jugada animada, vibración en turno, pistas deshabilitadas, modo ordenar mano).
-- **Última Sesión:** 2026-12-10 (Merge de `feat/board-ux-improvements` a `main` y limpieza de rama)
-- **Bloqueos Activos:** Ninguno.
+- **Fase Actual:** Fase 1 (MVP) — **Rama `feat/blue-redesign-active-matches` lista para probar en VPS**
+- **Estado General:** 🟢 `main` intacto. Rama `feat/blue-redesign-active-matches` con rediseño Minimalist Blue completo, partidas en curso retomables (máx. 5 con auto-limpieza) y modal de fin de partida cerrable para ver el tablero final en solo lectura.
+- **Última Sesión:** 2026-12-10 (Rediseño completo Minimalist Blue + Partidas en curso máx. 5 + Ver tablero final)
+- **Bloqueos Activos:** Ninguno. Nota: incluye migración SQL nueva (`0001_modern_lifeguard.sql`), por lo que en el VPS hay que correr `db:migrate`.
 
 ## Resumen de Avance por Área
 - [x] **Orquestación y Equipo de Agentes:** `AGENTS.md` + 9 roles especializados
-- [x] **Documentación Maestra:** `docs/01-product/` a `docs/06-devops/`
-- [x] **Motor de Juego (`Épica 1`):** `@sequence/game-engine` + 8/8 tests
-- [x] **Servidor Real-Time (`Épicas 2, 3 y 5`):** `@sequence/server` + 5/5 tests
-- [x] **Frontend Next.js (`Épicas 4, 5 y 6`):** `@sequence/web` compilando con `next build`
+- [x] **Base de Datos (`@sequence/db`):** Migración `0001_modern_lifeguard.sql` (`state_json` en `matches`)
+- [x] **Motor de Juego (`@sequence/game-engine`):** 8/8 tests en Vitest
+- [x] **Servidor Real-Time (`@sequence/server`):** `GET /matches/active`, límite de 5 partidas activas por jugador, restauración desde PostgreSQL + 5/5 tests en Vitest
+- [x] **Frontend Next.js (`@sequence/web`):** Rediseño Minimalist Blue completo, Inicio con pestañas y partidas en curso, modal de fin de partida cerrable (`Ver tablero final`)

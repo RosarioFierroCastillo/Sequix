@@ -5,26 +5,18 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        display: ["var(--font-display)", "Georgia", "serif"],
+        display: ["var(--font-display)", "system-ui", "sans-serif"],
         sans: ["var(--font-sans)", "system-ui", "sans-serif"],
       },
       colors: {
-        felt: {
-          deep: "#061b14",
-          base: "#0b2e22",
-          light: "#134634",
-        },
-        wood: {
-          dark: "#1a120b",
-          mid: "#2c1d12",
-          warm: "#3d2817",
+        navy: {
+          deep: "#050a18",
+          mid: "#0c1938",
         },
         gold: {
-          DEFAULT: "#d4af37",
-          bright: "#f3d97d",
-          dim: "#8c6d1f",
+          DEFAULT: "#fbbf24",
+          bright: "#fde047",
         },
-        ivory: "#fdfbf7",
       },
     },
   },

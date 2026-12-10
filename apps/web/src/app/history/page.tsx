@@ -43,7 +43,7 @@ export default function HistoryPage() {
         router.push("/login");
         return;
       }
-      setErrorMsg(err instanceof Error ? err.message : "No se pudo cargar tu crónica.");
+      setErrorMsg(err instanceof Error ? err.message : "No se pudo cargar tu historial.");
     } finally {
       setLoading(false);
     }
@@ -55,19 +55,19 @@ export default function HistoryPage() {
 
   return (
     <main className="mx-auto max-w-4xl p-4 md:p-8">
-      <header className="wood-panel mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
+      <header className="glass-panel mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4">
         <div className="flex items-center gap-4">
           <SequixLogo size="sm" />
-          <div className="h-6 w-px bg-gold/25" />
-          <h1 className="font-display text-lg sm:text-xl font-bold tracking-wide text-gold-bright">
-            Crónica de Partidas
+          <div className="h-6 w-px bg-sky-300/20" />
+          <h1 className="font-display text-lg sm:text-xl font-bold text-white">
+            Historial de Partidas
           </h1>
         </div>
         <Link
           href="/"
-          className="rounded-xl border border-gold/40 bg-felt-deep/80 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-gold-bright transition hover:bg-gold/15"
+          className="rounded-xl border border-sky-300/25 bg-navy-deep/80 px-4 py-2 text-xs font-semibold text-sky-300 transition hover:border-sky-400/60"
         >
-          ← Volver al Salón
+          ← Volver al Inicio
         </Link>
       </header>
 
@@ -77,7 +77,7 @@ export default function HistoryPage() {
           <button
             type="button"
             onClick={loadHistory}
-            className="rounded-lg bg-rose-700 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-600"
+            className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-500"
           >
             Reintentar
           </button>
@@ -85,14 +85,14 @@ export default function HistoryPage() {
       )}
 
       {loading ? (
-        <div className="wood-panel rounded-2xl p-10 text-center text-amber-100/70">
-          Abriendo libro de partidas...
+        <div className="glass-panel rounded-2xl p-10 text-center text-slate-400">
+          Cargando historial...
         </div>
       ) : matches.length === 0 ? (
-        <div className="wood-panel rounded-2xl p-10 text-center">
-          <p className="font-display text-lg text-gold-bright">Sin duelos registrados aún</p>
-          <p className="mt-2 text-sm text-amber-100/70">
-            Vuelve al salón y reta a un amigo a tu primera partida 1v1.
+        <div className="glass-panel rounded-2xl p-10 text-center">
+          <p className="font-display text-lg text-white">Todavía no hay partidas terminadas</p>
+          <p className="mt-2 text-sm text-slate-400">
+            Vuelve al inicio e invita a un amigo a jugar.
           </p>
         </div>
       ) : (
@@ -106,29 +106,29 @@ export default function HistoryPage() {
             return (
               <div
                 key={m.id}
-                className="wood-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4"
+                className="glass-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4"
               >
                 <div className="flex items-center gap-3.5">
                   {me && <PokerChip color={me.chipColor} locked={Boolean(isWin)} size="sm" />}
                   <div>
                     <div className="flex items-center gap-2.5">
                       <span
-                        className={`rounded-md px-2.5 py-0.5 font-display text-[11px] font-bold tracking-wider ${
+                        className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold ${
                           isDraw
-                            ? "bg-amber-900/60 text-amber-200"
+                            ? "bg-slate-700 text-slate-200"
                             : isWin
-                              ? "bg-emerald-600/30 text-emerald-300 ring-1 ring-emerald-400/50"
-                              : "bg-rose-600/25 text-rose-300 ring-1 ring-rose-400/40"
+                              ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40"
+                              : "bg-rose-500/20 text-rose-300 ring-1 ring-rose-400/40"
                         }`}
                       >
-                        {isDraw ? "EMPATE" : isWin ? "VICTORIA" : "DERROTA"}
+                        {isDraw ? "EMPATE" : isWin ? "GANASTE" : "PERDISTE"}
                       </span>
-                      <span className="font-semibold text-amber-50">
+                      <span className="font-semibold text-white">
                         vs {opponent?.username ?? "Oponente"}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-amber-100/60">
-                      {new Date(m.startedAt).toLocaleString()} · Fin:{" "}
+                    <p className="mt-1 text-xs text-slate-400">
+                      {new Date(m.startedAt).toLocaleString()} ·{" "}
                       {m.finishReason === "sequences"
                         ? "2 Secuencias"
                         : m.finishReason === "forfeit"
@@ -137,14 +137,21 @@ export default function HistoryPage() {
                     </p>
                   </div>
                 </div>
-                <div className="felt-inset rounded-xl px-4 py-2 text-right">
-                  <p className="text-[10px] uppercase tracking-wider text-amber-200/60">
-                    Secuencias
-                  </p>
-                  <p className="font-display text-lg font-bold text-gold-bright">
-                    {me?.sequencesCompleted ?? 0} <span className="text-xs text-amber-200/50">-</span>{" "}
-                    {opponent?.sequencesCompleted ?? 0}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <div className="inner-tile rounded-xl px-4 py-2 text-right">
+                    <p className="text-[10px] uppercase tracking-wider text-slate-400">Secuencias</p>
+                    <p className="font-display text-lg font-bold text-sky-300">
+                      {me?.sequencesCompleted ?? 0}{" "}
+                      <span className="text-xs text-slate-500">-</span>{" "}
+                      {opponent?.sequencesCompleted ?? 0}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/match/${m.id}`}
+                    className="rounded-xl border border-sky-300/25 px-3 py-2 text-xs font-semibold text-sky-300 hover:border-sky-400/60"
+                  >
+                    Ver tablero
+                  </Link>
                 </div>
               </div>
             );
