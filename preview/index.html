@@ -3,45 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Sequix — Maqueta Interactiva UI/UX</title>
+  <title>Sequix — Minimalist Blue Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --felt-deep: #051610;
-      --felt-base: #0b2c20;
-      --felt-mid: #134634;
-      --wood-dark: #160e08;
-      --wood-mid: #2c1b10;
-      --wood-light: #442b19;
-      --gold: #d4af37;
-      --gold-bright: #f5dc82;
-      --ivory: #fdfaf2;
-      --ivory-shade: #ede3cf;
-      --crimson: #c81e1e;
-      --ink: #111827;
-      --blue-chip: #2563eb;
-      --green-chip: #059669;
+      --bg-deep: #050b18;
+      --bg-mid: #0a1733;
+      --surface: rgba(13, 27, 56, 0.78);
+      --surface-solid: #0d1b38;
+      --border: rgba(125, 211, 252, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --card-bg: #f8fafc;
+      --card-border: #cbd5e1;
+      --suit-red: #e11d48;
+      --suit-dark: #0f172a;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
     body {
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-      color: #fbf7ee;
+      color: var(--text);
       min-height: 100dvh;
-      background-color: var(--felt-deep);
+      background-color: var(--bg-deep);
       background-image:
-        radial-gradient(ellipse at 50% 25%, rgba(28, 108, 79, 0.7) 0%, rgba(10, 42, 30, 0.94) 55%, rgba(4, 18, 13, 1) 100%),
-        repeating-linear-gradient(45deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 1px, transparent 1px, transparent 3px);
+        radial-gradient(circle at 50% 0%, rgba(14, 165, 233, 0.22) 0%, rgba(10, 23, 51, 0.9) 45%, #050b18 100%);
       display: flex;
       flex-direction: column;
     }
 
-    .font-display { font-family: "Cinzel", Georgia, serif; }
+    .font-display { font-family: "Space Grotesk", system-ui, sans-serif; }
 
-    /* Preview switcher bar */
+    /* Top Preview Bar */
     .preview-bar {
       position: sticky;
       top: 0;
@@ -51,73 +50,67 @@
       justify-content: space-between;
       gap: 8px;
       padding: 6px 12px;
-      background: rgba(10, 8, 6, 0.92);
-      border-bottom: 1px solid rgba(212, 175, 55, 0.3);
-      backdrop-filter: blur(8px);
+      background: rgba(5, 11, 24, 0.88);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
       font-size: 11px;
     }
     .preview-tabs { display: flex; gap: 6px; }
     .preview-tab {
-      border: 1px solid rgba(212, 175, 55, 0.3);
-      background: rgba(255,255,255,0.04);
-      color: #e8dcc4;
-      padding: 4px 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      padding: 4px 11px;
       border-radius: 999px;
-      font-weight: 700;
+      font-weight: 600;
       cursor: pointer;
       font-size: 11px;
       transition: all 0.15s;
     }
     .preview-tab.active {
-      background: linear-gradient(180deg, var(--gold-bright), var(--gold));
-      color: var(--wood-dark);
-      border-color: var(--gold-bright);
+      background: var(--accent);
+      color: #031525;
+      border-color: var(--accent);
+      font-weight: 700;
     }
 
-    /* Wood & Felt Surfaces */
-    .wood-panel {
-      background: linear-gradient(165deg, #332013 0%, #1a1009 100%);
-      border: 1px solid rgba(212, 175, 55, 0.42);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(245, 220, 130, 0.2);
+    /* Glass Panels */
+    .glass-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55);
     }
-    .felt-inset {
-      background: radial-gradient(circle at 50% 0%, rgba(20, 74, 55, 0.85), rgba(7, 29, 21, 0.95));
-      border: 1px solid rgba(212, 175, 55, 0.22);
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+    .inner-tile {
+      background: rgba(6, 14, 32, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.14);
     }
 
-    .btn-gold {
-      background: linear-gradient(180deg, var(--gold-bright), var(--gold));
-      color: var(--wood-dark);
-      border: 1px solid #fbe8a6;
-      font-weight: 800;
-      border-radius: 10px;
-      cursor: pointer;
-      box-shadow: 0 4px 12px rgba(212, 175, 55, 0.3);
-      transition: transform 0.1s, filter 0.15s;
-    }
-    .btn-gold:active { transform: scale(0.97); }
-    .btn-emerald {
-      background: linear-gradient(180deg, #34d399, #059669);
-      color: #fff;
-      border: 1px solid rgba(167, 243, 208, 0.5);
-      font-weight: 800;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-    .btn-ghost {
-      background: rgba(5, 22, 16, 0.8);
-      color: #f5dc82;
-      border: 1px solid rgba(212, 175, 55, 0.35);
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #ffffff;
+      border: none;
       font-weight: 700;
       border-radius: 10px;
       cursor: pointer;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+      transition: transform 0.1s, filter 0.15s;
     }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-ghost {
+      background: rgba(15, 31, 66, 0.65);
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      font-weight: 600;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { border-color: var(--border-strong); }
 
     .view { display: none; flex: 1; }
     .view.active { display: flex; flex-direction: column; }
 
-    /* MATCH TABLE LAYOUT */
+    /* MATCH LAYOUT */
     .match-shell {
       width: 100%;
       max-width: 1040px;
@@ -129,13 +122,11 @@
       justify-content: space-between;
       gap: 6px;
     }
-    @media (min-width: 640px) {
-      .match-shell { padding: 14px; gap: 10px; }
-    }
+    @media (min-width: 640px) { .match-shell { padding: 14px; gap: 10px; } }
 
     .match-header {
       border-radius: 14px;
-      padding: 6px 10px;
+      padding: 7px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -151,27 +142,21 @@
       padding: 4px 12px;
       border-radius: 999px;
       font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      background: linear-gradient(180deg, var(--gold-bright), var(--gold));
-      color: var(--wood-dark);
-      box-shadow: 0 0 14px rgba(245, 220, 130, 0.45);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.45);
     }
     .seq-medals { display: flex; gap: 4px; }
     .seq-medal {
-      width: 18px; height: 18px; border-radius: 999px;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 10px; font-weight: 800;
-      border: 1px solid rgba(212, 175, 55, 0.35);
-      background: var(--felt-deep);
-      color: rgba(245, 220, 130, 0.35);
+      width: 18px; height: 8px; border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      transition: all 0.2s;
     }
     .seq-medal.lit {
-      background: var(--gold);
-      color: var(--wood-dark);
-      border-color: var(--gold-bright);
-      box-shadow: 0 0 8px rgba(245, 220, 130, 0.8);
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
     }
 
     .table-center {
@@ -182,9 +167,7 @@
       justify-content: center;
       gap: 6px;
     }
-    @media (min-width: 960px) {
-      .table-center { flex-direction: row; gap: 14px; }
-    }
+    @media (min-width: 960px) { .table-center { flex-direction: row; gap: 14px; } }
 
     /* 10x10 Board */
     .board-frame {
@@ -193,7 +176,6 @@
       aspect-ratio: 1 / 1;
       border-radius: 14px;
       padding: 4px;
-      position: relative;
     }
     @media (min-width: 640px) { .board-frame { padding: 10px; border-radius: 18px; } }
 
@@ -206,8 +188,7 @@
       gap: 2px;
       padding: 3px;
       border-radius: 10px;
-      background: rgba(5, 22, 16, 0.92);
-      position: relative;
+      background: rgba(5, 11, 24, 0.72);
     }
     @media (min-width: 640px) { .board-grid { gap: 5px; padding: 6px; } }
 
@@ -215,8 +196,8 @@
       position: relative;
       border: none;
       border-radius: 5px;
-      background: linear-gradient(155deg, #ffffff 0%, var(--ivory) 65%, var(--ivory-shade) 100%);
-      box-shadow: 0 2px 4px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(170,150,115,0.35);
+      background: var(--card-bg);
+      box-shadow: 0 1px 3px rgba(2, 6, 23, 0.25);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -226,13 +207,13 @@
       transition: transform 0.12s, box-shadow 0.15s;
     }
     .b-cell.free {
-      background: linear-gradient(145deg, #4b311b, #1d1209);
-      border: 1px solid rgba(212, 175, 55, 0.75);
-      color: var(--gold-bright);
+      background: linear-gradient(145deg, #0f2952, #091733);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
       cursor: default;
     }
     .b-cell.last-move {
-      box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.9);
+      box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.85);
       z-index: 5;
     }
     .b-cell .corner-idx {
@@ -245,22 +226,20 @@
       font-size: 8px;
       font-weight: 800;
       line-height: 1;
-      background: rgba(255,255,255,0.88);
+      background: rgba(248, 250, 252, 0.92);
       border-radius: 3px;
       padding: 1px 2px;
     }
-    @media (min-width: 640px) {
-      .b-cell .corner-idx { font-size: 10px; top: 2px; left: 3px; }
-    }
+    @media (min-width: 640px) { .b-cell .corner-idx { font-size: 10px; top: 2px; left: 3px; } }
     .b-cell .center-suit {
       font-size: 13px;
       line-height: 1;
       margin-top: 6px;
-      opacity: 0.82;
+      opacity: 0.78;
     }
-    @media (min-width: 640px) { .b-cell .center-suit { font-size: 19px; } }
-    .red { color: var(--crimson); }
-    .black { color: var(--ink); }
+    @media (min-width: 640px) { .b-cell .center-suit { font-size: 18px; } }
+    .red { color: var(--suit-red); }
+    .black { color: var(--suit-dark); }
 
     @keyframes lastPulse {
       0%, 100% { transform: scale(1); opacity: 1; }
@@ -269,7 +248,7 @@
     .last-dot {
       position: absolute;
       top: 2px; right: 2px;
-      width: 7px; height: 7px;
+      width: 6px; height: 6px;
       border-radius: 999px;
       background: #38bdf8;
       border: 1px solid #fff;
@@ -278,7 +257,7 @@
       z-index: 15;
     }
 
-    /* Poker Chip (56% bottom-right so top-left card index is always visible) */
+    /* Modern Minimalist Chips (Sky Cyan vs Vibrant Coral, 56% bottom-right) */
     .chip {
       position: absolute;
       bottom: 2px;
@@ -286,26 +265,24 @@
       width: 56%;
       height: 56%;
       border-radius: 999px;
-      border: 1.5px dashed rgba(255,255,255,0.85);
+      border: 2px solid rgba(255, 255, 255, 0.92);
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 7px rgba(0,0,0,0.65);
+      box-shadow: 0 3px 8px rgba(2, 6, 23, 0.45);
       pointer-events: none;
       z-index: 10;
     }
-    .chip.blue { background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8 70%, #1e3a8a); }
-    .chip.green { background: radial-gradient(circle at 30% 30%, #34d399, #059669 70%, #064e3b); }
-    .chip.locked { box-shadow: 0 0 0 2px var(--gold-bright), 0 0 12px rgba(245, 220, 130, 0.9); }
+    .chip.blue { background: linear-gradient(145deg, #38bdf8, #0284c7); }
+    .chip.coral { background: linear-gradient(145deg, #fb7185, #e11d48); }
+    .chip.locked {
+      box-shadow: 0 0 0 2px #fde047, 0 0 12px rgba(253, 224, 71, 0.85);
+    }
     .chip-inner {
-      width: 68%; height: 68%;
-      border-radius: 999px;
-      background: rgba(0,0,0,0.28);
-      border: 1px solid rgba(255,255,255,0.35);
       color: #fff;
       font-size: 8px;
       font-weight: 800;
-      display: flex; align-items: center; justify-content: center;
+      line-height: 1;
     }
     @media (min-width: 640px) { .chip-inner { font-size: 10px; } }
 
@@ -321,16 +298,14 @@
       gap: 10px;
     }
     @media (min-width: 960px) {
-      .deck-tray { width: 148px; flex-direction: column; padding: 16px 12px; text-align: center; }
+      .deck-tray { width: 144px; flex-direction: column; padding: 16px 12px; text-align: center; }
     }
     .card-back {
-      width: 30px; height: 40px; border-radius: 6px;
-      background-color: #162e4d;
-      background-image: radial-gradient(circle, rgba(212,175,55,0.3) 1px, transparent 1px);
-      background-size: 7px 7px;
-      border: 1.5px solid rgba(212,175,55,0.7);
+      width: 30px; height: 40px; border-radius: 7px;
+      background: linear-gradient(145deg, #1e3a8a, #0f172a);
+      border: 1px solid rgba(56, 189, 248, 0.45);
       display: flex; align-items: center; justify-content: center;
-      font-size: 11px; font-weight: 800; color: var(--gold-bright);
+      font-size: 11px; font-weight: 700; color: #7dd3fc;
     }
 
     /* Hand Dock */
@@ -346,18 +321,16 @@
       gap: 4px;
       margin-top: 6px;
     }
-    @media (min-width: 640px) {
-      .hand-grid { display: flex; justify-content: center; gap: 10px; }
-    }
+    @media (min-width: 640px) { .hand-grid { display: flex; justify-content: center; gap: 10px; } }
 
     .h-card {
       height: 74px;
       width: 100%;
       max-width: 66px;
       border: none;
-      border-radius: 8px;
-      background: linear-gradient(155deg, #ffffff 0%, var(--ivory) 65%, var(--ivory-shade) 100%);
-      box-shadow: 0 4px 10px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(170,150,115,0.4);
+      border-radius: 9px;
+      background: var(--card-bg);
+      box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
       padding: 4px;
       display: flex;
       flex-direction: column;
@@ -366,10 +339,10 @@
       cursor: pointer;
       transition: transform 0.14s, box-shadow 0.14s;
     }
-    @media (min-width: 640px) { .h-card { height: 96px; width: 66px; border-radius: 11px; padding: 6px; } }
+    @media (min-width: 640px) { .h-card { height: 96px; width: 66px; border-radius: 12px; padding: 6px; } }
     .h-card.selected {
       transform: translateY(-8px);
-      box-shadow: 0 0 0 2px var(--gold-bright), 0 12px 22px rgba(212,175,55,0.45);
+      box-shadow: 0 0 0 2px var(--accent), 0 12px 24px rgba(56, 189, 248, 0.38);
     }
     .h-card-top {
       width: 100%; display: flex; justify-content: space-between;
@@ -377,11 +350,11 @@
     }
     .h-card-mid { font-size: 20px; line-height: 1; }
     .h-card-tag {
-      width: 100%; text-align: center; font-size: 8px; font-weight: 800;
-      border-radius: 4px; padding: 2px 2px; text-transform: uppercase;
+      width: 100%; text-align: center; font-size: 8px; font-weight: 700;
+      border-radius: 4px; padding: 2px; text-transform: uppercase;
     }
 
-    /* Lobby & Login Containers */
+    /* Lobby & Login */
     .lobby-wrap { width: 100%; max-width: 960px; margin: 0 auto; padding: 14px; }
     .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
     @media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -390,19 +363,18 @@
 
     .toast {
       position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      background: rgba(22, 14, 8, 0.95); border: 1px solid var(--gold);
-      color: var(--gold-bright); padding: 8px 16px; border-radius: 999px;
-      font-size: 12px; font-weight: 700; z-index: 80;
+      background: rgba(13, 27, 56, 0.95); border: 1px solid var(--accent);
+      color: #e0f2fe; padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; z-index: 80;
       box-shadow: 0 10px 25px rgba(0,0,0,0.6);
       display: none;
     }
   </style>
 </head>
 <body>
-  <!-- Preview Navigation Bar -->
   <div class="preview-bar">
-    <span class="font-display" style="color: var(--gold-bright); font-weight: 800; letter-spacing: 0.1em;">
-      SEQUIX · MAQUETA INTERACTIVA
+    <span class="font-display" style="color: #7dd3fc; font-weight: 700; letter-spacing: 0.08em;">
+      SEQUIX · MINIMALIST BLUE
     </span>
     <div class="preview-tabs">
       <button class="preview-tab active" onclick="switchView('match', this)">Mesa 10x10</button>
@@ -411,65 +383,65 @@
     </div>
   </div>
 
-  <!-- VIEW 1: MATCH TABLE -->
+  <!-- VIEW 1: MATCH -->
   <section id="view-match" class="view active">
     <div class="match-shell">
-      <header class="wood-panel match-header">
+      <header class="glass-panel match-header">
         <div class="player-pill">
           <span class="dot-online"></span>
           <div>
             <div style="font-size: 13px; font-weight: 700;">Amigo_1v1</div>
-            <div style="font-size: 10px; color: #cbb994;">7 cartas · Ficha Verde ◆</div>
+            <div style="font-size: 10px; color: var(--muted);">7 cartas · Coral ◆</div>
           </div>
           <div class="seq-medals">
-            <span class="seq-medal lit">★</span>
-            <span class="seq-medal">★</span>
+            <span class="seq-medal lit"></span>
+            <span class="seq-medal"></span>
           </div>
         </div>
 
-        <div class="turn-badge">★ Tu Turno ★</div>
+        <div class="turn-badge">Tu Turno</div>
 
         <div style="display:flex; gap:6px;">
-          <button class="btn-ghost" style="padding: 5px 10px; font-size: 11px;" onclick="showToast('Modal de Reglas oficiales')">Reglas</button>
-          <button class="btn-ghost" style="padding: 5px 10px; font-size: 11px; color: #fda4af; border-color: rgba(244,63,94,0.4);" onclick="showToast('Demo: Rendirse')">Rendirse</button>
+          <button class="btn-ghost" style="padding: 5px 10px; font-size: 11px;" onclick="showToast('Reglas rápidas')">Reglas</button>
+          <button class="btn-ghost" style="padding: 5px 10px; font-size: 11px; color: #fda4af; border-color: rgba(244,63,94,0.35);" onclick="showToast('Demo: Rendirse')">Rendirse</button>
         </div>
       </header>
 
       <div class="table-center">
-        <div class="wood-panel board-frame">
+        <div class="glass-panel board-frame">
           <div id="board-grid" class="board-grid"></div>
         </div>
 
-        <aside class="wood-panel deck-tray">
+        <aside class="glass-panel deck-tray">
           <div style="display:flex; align-items:center; gap:8px;">
             <div class="card-back" id="deck-count">82</div>
             <div style="text-align:left;">
-              <div style="font-size: 9px; text-transform: uppercase; color: #cbb994;">Mazo</div>
+              <div style="font-size: 9px; text-transform: uppercase; color: var(--muted);">Mazo</div>
               <div style="font-size: 11px; font-weight: 700;">82 cartas</div>
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <div class="card-back" style="background: var(--ivory); color: var(--crimson); border-color: #38bdf8;" id="last-card-preview">7♥</div>
+            <div class="card-back" style="background: var(--card-bg); color: var(--suit-red); border-color: var(--accent);" id="last-card-preview">7♥</div>
             <div style="text-align:left;">
-              <div style="font-size: 9px; text-transform: uppercase; color: #cbb994;">Última</div>
+              <div style="font-size: 9px; text-transform: uppercase; color: var(--muted);">Última</div>
               <div style="font-size: 11px; font-weight: 700; color: #7dd3fc;" id="last-card-label">7♥</div>
             </div>
           </div>
         </aside>
       </div>
 
-      <section class="wood-panel hand-dock">
+      <section class="glass-panel hand-dock">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:11px;">
           <div style="display:flex; align-items:center; gap:6px;">
             <span style="font-weight:700;">Tu mano (Azul ●)</span>
             <div class="seq-medals">
-              <span class="seq-medal">★</span>
-              <span class="seq-medal">★</span>
+              <span class="seq-medal"></span>
+              <span class="seq-medal"></span>
             </div>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <span id="hand-hint" style="color: var(--gold-bright); font-weight:600;">Selecciona una carta y toca el tablero</span>
-            <button id="reorder-btn" class="btn-ghost" style="padding: 3px 8px; font-size: 10px;" onclick="toggleReorder()">Ordenar mano</button>
+            <span id="hand-hint" style="color: #7dd3fc; font-weight:600;">Selecciona una carta</span>
+            <button id="reorder-btn" class="btn-ghost" style="padding: 3px 9px; font-size: 10px;" onclick="toggleReorder()">Ordenar mano</button>
           </div>
         </div>
         <div id="hand-grid" class="hand-grid"></div>
@@ -477,68 +449,70 @@
     </div>
   </section>
 
-  <!-- VIEW 2: LOBBY / SALON -->
+  <!-- VIEW 2: LOBBY -->
   <section id="view-lobby" class="view">
     <div class="lobby-wrap">
-      <header class="wood-panel match-header" style="padding: 12px 18px; margin-bottom: 14px;">
+      <header class="glass-panel match-header" style="padding: 12px 18px; margin-bottom: 14px;">
         <div>
-          <div class="font-display" style="font-size: 22px; font-weight: 800; color: var(--gold-bright); letter-spacing: 0.14em;">SEQUIX</div>
-          <div style="font-size: 11px; color: #cbb994;">Jugador: <strong style="color:#fff;">Rosario</strong></div>
+          <div class="font-display" style="font-size: 22px; font-weight: 700; color: #fff; letter-spacing: 0.1em;">
+            SEQUIX
+          </div>
+          <div style="font-size: 11px; color: var(--muted);">Jugador: <strong style="color:#7dd3fc;">Rosario</strong></div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn-ghost" style="padding: 7px 12px; font-size: 11px;">Crónica W/L</button>
+          <button class="btn-ghost" style="padding: 7px 12px; font-size: 11px;">Historial W/L</button>
           <button class="btn-ghost" style="padding: 7px 12px; font-size: 11px;">Salir</button>
         </div>
       </header>
 
-      <div class="wood-panel" style="border-color: rgba(52,211,153,0.6); padding: 14px; border-radius: 14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+      <div class="glass-panel" style="border-color: rgba(56,189,248,0.5); padding: 14px; border-radius: 14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
         <div>
-          <div class="font-display" style="color:#6ee7b7; font-size:13px; font-weight:800;">¡DESAFÍO 1v1 EN LA MESA!</div>
-          <div style="font-size:13px;"><strong>Amigo_1v1</strong> te está retando a una partida de Sequix.</div>
+          <div class="font-display" style="color:#7dd3fc; font-size:13px; font-weight:700;">DESAFÍO 1v1</div>
+          <div style="font-size:13px;"><strong>Amigo_1v1</strong> te invitó a una partida.</div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn-emerald" style="padding: 8px 14px; font-size:12px;" onclick="switchView('match', document.querySelector('.preview-tab'))">Aceptar Duelo</button>
+          <button class="btn-primary" style="padding: 8px 14px; font-size:12px;" onclick="switchView('match', document.querySelector('.preview-tab'))">Aceptar</button>
           <button class="btn-ghost" style="padding: 8px 12px; font-size:12px;">Rechazar</button>
         </div>
       </div>
 
       <div class="stats-grid">
-        <div class="wood-panel" style="padding:14px; border-radius:14px; text-align:center;">
-          <div style="font-size:10px; text-transform:uppercase; color:#cbb994;">Duelos</div>
-          <div class="font-display" style="font-size:24px; font-weight:800;">24</div>
+        <div class="glass-panel" style="padding:14px; border-radius:14px; text-align:center;">
+          <div style="font-size:10px; text-transform:uppercase; color:var(--muted);">Partidas</div>
+          <div class="font-display" style="font-size:24px; font-weight:700;">24</div>
         </div>
-        <div class="wood-panel" style="padding:14px; border-radius:14px; text-align:center;">
-          <div style="font-size:10px; text-transform:uppercase; color:#6ee7b7;">Victorias</div>
-          <div class="font-display" style="font-size:24px; font-weight:800; color:#6ee7b7;">15</div>
+        <div class="glass-panel" style="padding:14px; border-radius:14px; text-align:center;">
+          <div style="font-size:10px; text-transform:uppercase; color:#7dd3fc;">Victorias</div>
+          <div class="font-display" style="font-size:24px; font-weight:700; color:#38bdf8;">15</div>
         </div>
-        <div class="wood-panel" style="padding:14px; border-radius:14px; text-align:center;">
+        <div class="glass-panel" style="padding:14px; border-radius:14px; text-align:center;">
           <div style="font-size:10px; text-transform:uppercase; color:#fda4af;">Derrotas</div>
-          <div class="font-display" style="font-size:24px; font-weight:800; color:#fda4af;">9</div>
+          <div class="font-display" style="font-size:24px; font-weight:700; color:#fb7185;">9</div>
         </div>
-        <div class="wood-panel" style="padding:14px; border-radius:14px; text-align:center;">
-          <div style="font-size:10px; text-transform:uppercase; color:var(--gold-bright);">Efectividad</div>
-          <div class="font-display" style="font-size:24px; font-weight:800; color:var(--gold-bright);">63% 🔥3</div>
+        <div class="glass-panel" style="padding:14px; border-radius:14px; text-align:center;">
+          <div style="font-size:10px; text-transform:uppercase; color:var(--muted);">Win Rate</div>
+          <div class="font-display" style="font-size:24px; font-weight:700; color:#e2e8f0;">63%</div>
         </div>
       </div>
 
       <div class="lobby-cols">
-        <div class="wood-panel" style="padding:18px; border-radius:16px;">
-          <h2 class="font-display" style="font-size:16px; color:var(--gold-bright); margin-bottom:12px;">Mesa de Amigos</h2>
-          <div class="felt-inset" style="padding:10px 12px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
+        <div class="glass-panel" style="padding:18px; border-radius:16px;">
+          <h2 class="font-display" style="font-size:15px; color:#7dd3fc; margin-bottom:12px;">Amigos</h2>
+          <div class="inner-tile" style="padding:10px 12px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:10px;">
               <span class="dot-online"></span>
               <div>
                 <div style="font-weight:700; font-size:14px;">Amigo_1v1</div>
-                <div style="font-size:11px; color:#cbb994;">Listo para jugar</div>
+                <div style="font-size:11px; color:var(--muted);">En línea</div>
               </div>
             </div>
-            <button class="btn-gold" style="padding: 6px 12px; font-size:11px;" onclick="showToast('Invitación enviada')">Jugar 1v1</button>
+            <button class="btn-primary" style="padding: 6px 12px; font-size:11px;" onclick="showToast('Invitación enviada')">Jugar 1v1</button>
           </div>
         </div>
-        <div class="wood-panel" style="padding:18px; border-radius:16px;">
-          <h2 class="font-display" style="font-size:16px; color:var(--gold-bright); margin-bottom:12px;">Invitar Jugador</h2>
+        <div class="glass-panel" style="padding:18px; border-radius:16px;">
+          <h2 class="font-display" style="font-size:15px; color:#7dd3fc; margin-bottom:12px;">Buscar Jugador</h2>
           <div style="display:flex; gap:8px;">
-            <input type="text" placeholder="Buscar por nombre..." style="flex:1; padding:9px 12px; border-radius:10px; border:1px solid rgba(212,175,55,0.3); background:#051610; color:#fff;" />
+            <input type="text" placeholder="Nombre de usuario..." style="flex:1; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:#050b18; color:#fff;" />
             <button class="btn-ghost" style="padding:0 14px; font-size:12px;">Buscar</button>
           </div>
         </div>
@@ -549,12 +523,12 @@
   <!-- VIEW 3: LOGIN -->
   <section id="view-login" class="view">
     <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px;">
-      <div class="wood-panel" style="width:100%; max-width:380px; border-radius:18px; padding:28px; text-align:center;">
-        <div class="font-display" style="font-size:32px; font-weight:800; color:var(--gold-bright); letter-spacing:0.14em;">SEQUIX</div>
-        <p style="font-size:13px; color:#cbb994; margin: 8px 0 20px;">Toma asiento en la mesa y reta a tus amigos</p>
-        <input type="text" placeholder="Usuario o correo" style="width:100%; margin-bottom:10px; padding:10px 12px; border-radius:10px; border:1px solid rgba(212,175,55,0.3); background:#051610; color:#fff;" />
-        <input type="password" placeholder="Contraseña" style="width:100%; margin-bottom:16px; padding:10px 12px; border-radius:10px; border:1px solid rgba(212,175,55,0.3); background:#051610; color:#fff;" />
-        <button class="btn-gold" style="width:100%; padding:12px; font-size:13px;" onclick="switchView('lobby', document.querySelectorAll('.preview-tab')[1])">Entrar a la Mesa</button>
+      <div class="glass-panel" style="width:100%; max-width:380px; border-radius:18px; padding:28px; text-align:center;">
+        <div class="font-display" style="font-size:32px; font-weight:700; color:#fff; letter-spacing:0.12em;">SEQUIX</div>
+        <p style="font-size:13px; color:var(--muted); margin: 8px 0 20px;">Minimalist Tabletop · 1v1</p>
+        <input type="text" placeholder="Usuario o correo" style="width:100%; margin-bottom:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#050b18; color:#fff;" />
+        <input type="password" placeholder="Contraseña" style="width:100%; margin-bottom:16px; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#050b18; color:#fff;" />
+        <button class="btn-primary" style="width:100%; padding:12px; font-size:13px;" onclick="switchView('lobby', document.querySelectorAll('.preview-tab')[1])">Entrar</button>
       </div>
     </div>
   </section>
@@ -580,9 +554,9 @@
       "1-6": { color: "blue", locked: true },
       "1-7": { color: "blue", locked: true },
       "1-8": { color: "blue", locked: true },
-      "2-8": { color: "green", locked: false },
-      "4-3": { color: "green", locked: false },
-      "5-3": { color: "green", locked: false },
+      "2-8": { color: "coral", locked: false },
+      "4-3": { color: "coral", locked: false },
+      "5-3": { color: "coral", locked: false },
     };
     let lastMoveKey = "5-3";
     let hand = ["7H", "JD", "AS", "10D", "JS", "4C", "KH"];
@@ -591,7 +565,7 @@
     let swapIdx = null;
 
     function fmt(code) {
-      if (code === "FREE") return { rank: "★", sym: "FREE", red: false };
+      if (code === "FREE") return { rank: "✦", sym: "FREE", red: false };
       const s = code.slice(-1);
       const r = code.slice(0, -1);
       const map = { S: "♠", H: "♥", D: "♦", C: "♣" };
@@ -609,7 +583,7 @@
           const btn = document.createElement("button");
           btn.className = "b-cell" + (code === "FREE" ? " free" : "") + (lastMoveKey === key ? " last-move" : "");
           if (code === "FREE") {
-            btn.innerHTML = `<span style="font-size:13px;">★</span><span style="font-size:7px;font-weight:800;">FREE</span>`;
+            btn.innerHTML = `<span style="font-size:13px;">✦</span><span style="font-size:7px;font-weight:700;">FREE</span>`;
           } else {
             const cls = f.red ? "red" : "black";
             btn.innerHTML = `
@@ -617,9 +591,7 @@
               <span class="center-suit ${cls}">${f.sym}</span>
             `;
           }
-          if (lastMoveKey === key) {
-            btn.innerHTML += `<span class="last-dot"></span>`;
-          }
+          if (lastMoveKey === key) btn.innerHTML += `<span class="last-dot"></span>`;
           if (chips[key]) {
             const ch = chips[key];
             btn.innerHTML += `<span class="chip ${ch.color} ${ch.locked ? "locked" : ""}"><span class="chip-inner">${ch.locked ? "★" : ch.color === "blue" ? "●" : "◆"}</span></span>`;
@@ -639,9 +611,9 @@
         const isSel = reordering ? swapIdx === idx : selectedIdx === idx;
         const btn = document.createElement("button");
         btn.className = "h-card" + (isSel ? " selected" : "");
-        let tag = `<span class="h-card-tag ${cls}" style="text-align:right;opacity:0.7;">${f.rank}</span>`;
-        if (code === "JD" || code === "JC") tag = `<span class="h-card-tag" style="background:#047857;color:#fff;">Comodín</span>`;
-        if (code === "JS" || code === "JH") tag = `<span class="h-card-tag" style="background:#be123c;color:#fff;">Quitar</span>`;
+        let tag = `<span class="h-card-tag ${cls}" style="text-align:right;opacity:0.65;">${f.rank}</span>`;
+        if (code === "JD" || code === "JC") tag = `<span class="h-card-tag" style="background:#0284c7;color:#fff;">Comodín</span>`;
+        if (code === "JS" || code === "JH") tag = `<span class="h-card-tag" style="background:#e11d48;color:#fff;">Quitar</span>`;
         btn.innerHTML = `
           <div class="h-card-top ${cls}"><span>${f.rank}</span><span>${f.sym}</span></div>
           <div class="h-card-mid ${cls}">${f.sym}</div>
@@ -672,7 +644,7 @@
       const card = hand[selectedIdx];
       const key = `${r}-${c}`;
       if (card === "JS" || card === "JH") {
-        if (!chips[key] || chips[key].color === "blue") return showToast("Elige una ficha verde rival");
+        if (!chips[key] || chips[key].color === "blue") return showToast("Elige una ficha coral rival");
         delete chips[key];
       } else if (card === "JD" || card === "JC") {
         if (chips[key]) return showToast("Esa casilla está ocupada");
@@ -698,7 +670,7 @@
       document.getElementById("reorder-btn").textContent = reordering ? "Listo" : "Ordenar mano";
       document.getElementById("hand-hint").textContent = reordering
         ? "Toca dos cartas para intercambiarlas"
-        : "Selecciona una carta y toca el tablero";
+        : "Selecciona una carta";
       renderHand();
     }
 
