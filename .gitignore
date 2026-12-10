@@ -27,3 +27,6 @@ test-results/
 # Turborepo & TypeScript incremental
 .turbo/
 *.tsbuildinfo
+
+# Persistent local/VPS bind-mounted DB data
+data/
